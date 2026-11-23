@@ -6,8 +6,9 @@
 	import AppearanceToggle from './AppearanceToggle.svelte';
 </script>
 
+<!-- Laid out as a table, read as a header with links: no table semantics. -->
 <header>
-	<table class="masthead">
+	<table class="masthead" role="presentation">
 		<tbody>
 			<tr>
 				<td rowspan="3" class="brand-cell">
@@ -16,7 +17,7 @@
 						<img class="mark mark-dark" src={markDark} alt="" width="44" height="44" />
 						<span>
 							<span class="name">Beadsmith</span>
-							<span class="tagline">a web UI for Beads</span>
+							<span class="tagline">a web UI and agent launcher for Beads</span>
 						</span>
 					</a>
 				</td>

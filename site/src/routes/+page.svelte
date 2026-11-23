@@ -152,10 +152,11 @@
 
 <h2>How it fits</h2>
 
-<pre
-	class="diagram"
-	role="img"
-	aria-label="People use Beadsmith in a browser. Beadsmith reads the Dolt sql-server with a read-only account and keeps its own state (todos, chats, views) in a local database. People and agents write to Dolt with bd. Optionally, Beadsmith sends missions and First Mate chats to an agent runtime, Sand or your own runner, whose agents use bd.">{diagram}</pre>
+<figure class="diagram">
+	<pre
+		role="img"
+		aria-label="People use Beadsmith in a browser. Beadsmith reads the Dolt sql-server with a read-only account and keeps its own state (todos, chats, views) in a local database. People and agents write to Dolt with bd. Optionally, Beadsmith sends missions and First Mate chats to an agent runtime, Sand or your own runner, whose agents use bd.">{diagram}</pre>
+</figure>
 
 <p>
 	Beads keeps each project's issues in a Dolt database. People and agents change them with
@@ -216,10 +217,37 @@ docker compose -f quickstart/compose.yaml exec beadsmith cat /state/setup-token<
 		gap: 0 3ch;
 	}
 
+	/* The odd one out (the phone) gets a row of its own. */
+	.shot-grid > :global(.phone-figure) {
+		grid-column: 1 / -1;
+	}
+
+	/*
+	 * The diagram is 57 columns: shrink the type to fit a narrow column rather
+	 * than scroll it sideways. A JetBrains Mono column is 0.6em wide; 62 leaves
+	 * room for 4ch of padding and the border.
+	 */
 	.diagram {
+		container-type: inline-size;
+		margin: 0 0 var(--lh);
+	}
+
+	.diagram pre {
+		margin: 0;
+		padding: var(--lh) 2ch;
+		overflow-x: auto;
 		background: var(--paper-2);
 		color: var(--ink);
 		border-color: var(--rule-faint);
-		line-height: 1.3;
+		font-size: min(1rem, 100cqi / (62 * 0.6));
+		/*
+		 * The site's JetBrains Mono subsets have no box-drawing characters, so
+		 * those fall back to the system's monospace font, whose columns are a
+		 * hair wider, and right-hand edges drift. Setting the whole diagram in
+		 * that font keeps text and lines on one grid.
+		 */
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+		/* Box-drawing glyphs are about 1.16em tall in these fonts: any taller and │ breaks up. */
+		line-height: 1.16;
 	}
 </style>

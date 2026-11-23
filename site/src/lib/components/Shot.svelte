@@ -25,17 +25,20 @@
 	);
 </script>
 
-<figure class="shot {className}">
+<figure class="shot {className}" class:phone-figure={shot.frame === 'phone'}>
 	{#if shot.src}
-		<img
-			src={shot.src}
-			alt={shot.alt}
-			class:phone={shot.frame === 'phone'}
-			width={shot.width}
-			height={shot.height}
-			loading={eager ? 'eager' : 'lazy'}
-			decoding="async"
-		/>
+		<!-- Shown smaller than captured: the link opens the full 2× capture. -->
+		<a class="full" href={shot.src} title="Open full size">
+			<img
+				src={shot.src}
+				alt={shot.alt}
+				class:phone={shot.frame === 'phone'}
+				width={shot.width}
+				height={shot.height}
+				loading={eager ? 'eager' : 'lazy'}
+				decoding="async"
+			/>
+		</a>
 	{:else}
 		<div class="pending" class:phone={shot.frame === 'phone'} role="img" aria-label={shot.alt}>
 			<span class="label">[screenshot pending] {shot.id}</span>
@@ -52,22 +55,49 @@
 		margin: 0 0 calc(var(--lh) * 2);
 	}
 
+	.full {
+		display: block;
+	}
+
 	img {
 		display: block;
 		width: 100%;
 		border: var(--border) solid var(--rule);
 	}
 
+	.full:hover img {
+		border-color: var(--mark);
+	}
+
+	.full:focus-visible {
+		outline-offset: 4px;
+	}
+
 	img.phone {
 		width: auto;
 		max-width: 100%;
-		max-height: 32rem;
-		margin-inline: auto;
+		max-height: 36rem;
 	}
 
 	figcaption {
 		margin-top: calc(var(--lh) / 2);
 		color: var(--ink-muted);
+	}
+
+	/* The phone capture is tall and narrow: caption beside it, not under it. */
+	.phone-figure {
+		display: flex;
+		align-items: flex-end;
+		gap: 3ch;
+	}
+
+	.phone-figure .full {
+		flex: none;
+		max-width: 50%;
+	}
+
+	.phone-figure figcaption {
+		flex: 0 1 36ch;
 	}
 
 	.fig {

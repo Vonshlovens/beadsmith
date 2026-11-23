@@ -230,7 +230,9 @@ export function renderDoc(entry: DocEntry): RenderedDoc {
 				if (depth === 2) {
 					sections.push({ id, text });
 				}
-				return `<h${depth} id="${escapeAttr(id)}">${html}</h${depth}>\n`;
+				// Out of the accessible name: a reader hears the heading, not "section sign".
+				const anchor = `<a class="anchor" href="#${escapeAttr(id)}" aria-hidden="true" tabindex="-1">§</a>`;
+				return `<h${depth} id="${escapeAttr(id)}">${anchor}${html}</h${depth}>\n`;
 			},
 			link({ href, title, tokens }) {
 				const text = this.parser.parseInline(tokens);

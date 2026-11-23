@@ -15,7 +15,8 @@
 	--paper-3: #d6ccbb;
 	--ink: #1f1a15;
 	--ink-muted: #5c5650;
-	--ink-faint: #8a8174;
+	/* Faint still reads as text: at least 4:1 on --paper. */
+	--ink-faint: #746b5f;
 	--rule: #1f1a15;
 	--rule-faint: #c8bead;
 	--mark: #b81a2f;
@@ -43,7 +44,7 @@
 	--paper-3: #212125;
 	--ink: #ede7dc;
 	--ink-muted: #9a958d;
-	--ink-faint: #67635d;
+	--ink-faint: #857f77;
 	--rule: #4a4743;
 	--rule-faint: #2a2a2e;
 	--mark: #fa2d41;
@@ -112,6 +113,14 @@ h1 {
 	margin: 0 0 var(--lh);
 	text-transform: uppercase;
 	text-wrap: balance;
+}
+
+/* A 2rem uppercase title takes four lines on a phone; 1.5rem takes three. */
+@media (max-width: 480px) {
+	h1 {
+		font-size: 1.5rem;
+		line-height: calc(var(--lh) * 1.5);
+	}
 }
 
 h2 {
@@ -186,6 +195,7 @@ li::marker {
 }
 
 img {
+	box-sizing: border-box;
 	max-width: 100%;
 	height: auto;
 }
@@ -271,6 +281,8 @@ hr {
 }
 
 .page > main {
+	/* Focused only by the skip link, which already moved the reader there. */
+	outline: none;
 	flex: 1 1 auto;
 	/* Without this a wide <pre> stretches the column past a phone's edge. */
 	min-width: 0;
@@ -279,10 +291,27 @@ hr {
 /* Breaks out of the 80ch column to show screenshots at a useful size. */
 .wide {
 	position: relative;
-	left: 50%;
+	left: calc((100% - var(--wide)) / 2);
 	width: var(--wide);
 	max-width: none;
-	transform: translateX(-50%);
+}
+
+/* The first stop for keyboard users: hidden until focused. */
+.skip {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	padding: calc(var(--lh) / 2) 2ch;
+	background: var(--mark);
+	color: var(--on-mark);
+	text-decoration: none;
+	transform: translateY(-100%);
+}
+
+.skip:focus-visible {
+	transform: none;
+	outline-color: var(--ink);
 }
 
 .lede {
@@ -357,6 +386,28 @@ hr {
 
 .prose :is(h2, h3, h4) {
 	scroll-margin-top: var(--lh);
+}
+
+/* A § before each heading links to it, for copying; the contents list is the keyboard route. */
+.prose .anchor {
+	margin-left: -2ch;
+	padding-right: 1ch;
+	color: var(--ink-faint);
+	font-weight: 400;
+	text-decoration: none;
+}
+
+.prose :is(h2, h3, h4):is(:hover, :target) .anchor {
+	color: var(--mark);
+}
+
+/* Below 84ch there is no gutter for it, so it sits after the heading instead. */
+@media (max-width: 84ch) {
+	.prose .anchor {
+		float: right;
+		margin-left: 1ch;
+		padding-right: 0;
+	}
 }
 
 .prose blockquote {
