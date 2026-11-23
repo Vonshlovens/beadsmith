@@ -11,13 +11,14 @@ fetchPnpmDeps {
   fetcherVersion = 5;
   # One hash per system. After a lockfile change, `nix build .#pnpmDeps` on
   # each system prints the new hash ("got:"). So far both Linux systems
-  # produce the same store (checked 2026-11-03 by building on each), but keep
-  # an entry per system in case they diverge. aarch64-darwin has not been
+  # produce the same store (checked 2026-11-03 by building on each; the
+  # 2026-11-23 refresh was built on x86_64 only, and CI's pnpm-deps-arm job
+  # checks aarch64), but keep an entry per system in case they diverge. aarch64-darwin has not been
   # built yet; the first build on a Mac prints it.
   hash =
     {
-      x86_64-linux = "sha256-5zuo7NOeqb1cBkY0JuK54/qR6qs1gVI9eSLKNyrU1Dw=";
-      aarch64-linux = "sha256-5zuo7NOeqb1cBkY0JuK54/qR6qs1gVI9eSLKNyrU1Dw=";
+      x86_64-linux = "sha256-kY2RoHOl4QZtVYktvnKOar0Y+ZWLYN4MXINyL3zl1TA=";
+      aarch64-linux = "sha256-kY2RoHOl4QZtVYktvnKOar0Y+ZWLYN4MXINyL3zl1TA=";
     }
     .${stdenv.hostPlatform.system} or lib.fakeHash;
 }
