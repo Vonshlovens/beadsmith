@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Amp orb setup (https://ampcode.com/docs/orbs): puts the Nix-pinned
+# toolchain (nix/overlay.nix: Node, pnpm, bd) on every login shell started in
+# this checkout and installs the pnpm dependencies. Runs on a fresh orb and
+# again on a stale snapshot, so every step is idempotent and cheap when warm.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+step() {
+	local label=$1
+	shift
+	echo "==> $label"
+	local start=$SECONDS
+	"$@"
+	echo "<== $label ($((SECONDS - start))s)"
+}
+
+nix_profile="$HOME/.nix-profile"
+
+install_nix() {
+	if [[ -x "$nix_profile/bin/nix" ]]; then
+		echo "nix already installed"
+		return
+	fi
+	curl -fsSL https://nixos.org/nix/install | sh -s -- --no-daemon --yes
+	mkdir -p "$HOME/.config/nix"
+	grep -qs flakes "$HOME/.config/nix/nix.conf" ||
+		echo "experimental-features = nix-command flakes" >>"$HOME/.config/nix/nix.conf"
+}
+step "Nix" install_nix
+# The installer cannot update this running script's environment.
+# shellcheck disable=SC1091
+source "$nix_profile/etc/profile.d/nix.sh"
+
+# The flake's default dev shell, exported once here instead of evaluated on
+# every login shell. Setup reruns whenever Amp updates the checkout, which
+# refreshes it after a flake.lock or overlay change. The trailing TMPDIR
+# exports are dropped: they would create a nix-shell temp directory per shell
+# and move TMPDIR off /tmp.
+dev_env="$HOME/.cache/beadsmith/dev-env.sh"
+export_dev_env() {
+	mkdir -p "$(dirname "$dev_env")"
+	nix print-dev-env "$repo_root" |
+		grep -Ev '^export (NIX_BUILD_TOP|TMP|TMPDIR|TEMP|TEMPDIR)=' >"$dev_env.tmp"
+	mv -f "$dev_env.tmp" "$dev_env"
+}
+step "Nix dev shell" export_dev_env
+
+profile_marker="# beadsmith Nix development shell"
+if ! grep -Fqx "$profile_marker" "$HOME/.bash_profile" 2>/dev/null; then
+	cat >>"$HOME/.bash_profile" <<EOF
+
+$profile_marker
+if [[ -z "\${IN_NIX_SHELL:-}" && -f "$dev_env" && ( "\$PWD" == "$repo_root" || "\$PWD" == "$repo_root"/* ) ]]; then
+  source "$dev_env"
+fi
+EOF
+fi
+
+# shellcheck disable=SC1090
+source "$dev_env"
+echo "node $(node -v), pnpm $(pnpm -v), $(bd version)"
+
+step "pnpm install (root)" pnpm install --frozen-lockfile
+# site/ is a separate pnpm project (AGENTS.md).
+step "pnpm install (site)" pnpm --dir site install --frozen-lockfile
+# tsconfig.json extends .svelte-kit/tsconfig.json, which only sync writes.
+step "svelte-kit sync" pnpm exec svelte-kit sync

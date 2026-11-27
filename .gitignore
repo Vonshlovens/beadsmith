@@ -50,3 +50,6 @@ CLAUDE.local.md
 /.claude/settings.local.json
 /.claude/settings.json
 /.agents/skills/beads/
+
+# Amp orb portal registrations (written per orb)
+.amp/portals/*
