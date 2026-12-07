@@ -1,5 +1,6 @@
 # Host `forge`: a laptop (Intel Core i7-7700HQ, 16 GiB, one NVMe, x86_64)
-# kept as a plain host for agent work; it runs no Beadsmith service today.
+# that runs an Amp runner (amp-runner.nix) for work orbs cannot do: KVM,
+# a warm Nix store, the home network and the tailnet.
 # Built on the machine itself:
 #   sudo nixos-rebuild switch --flake .#forge
 # ./hardware-configuration.nix is `nixos-generate-config --show-hardware-config`
@@ -16,6 +17,7 @@
     ./users-ssh.nix
     ./tailscale.nix
     ./power.nix
+    ./amp-runner.nix
     # ./nvidia.nix is not imported: no NVIDIA device enumerates on PCI (the
     # model normally ships one, so it may be off in the BIOS). Import it
     # once `lspci` shows the GPU, with its real bus ids.
