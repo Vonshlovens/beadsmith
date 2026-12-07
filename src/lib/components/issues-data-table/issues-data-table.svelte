@@ -18,10 +18,7 @@
 	import { sortIssues } from '#lib/client/sort.js';
 	import type { SortState } from '#lib/client/sort.js';
 	import { rememberIssueSummaryHint } from '#lib/client/issue-summary-hint.js';
-	import { agentAvailability } from '#lib/client/agent.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
-	import { currentProject, statusSnapshot } from '#lib/client/projects.svelte.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
 	import type { IssueSummary } from '#lib/types.js';
 	import { issueColumns } from './columns.js';
 	import { features } from './data-table-features.js';
@@ -72,9 +69,6 @@
 
 	const rows = $derived(sortIssues(issues, sort));
 	const cursor_row = $derived(rows.find((issue) => issue.id === cursor_id));
-	const agent_visible = $derived(
-		agentAvailability(statusSnapshot(), currentProject()?.allow).visible
-	);
 
 	/**
 	 * Move the keyboard cursor and focus that row's title link, so the row is
@@ -118,22 +112,6 @@
 				}
 				stashRow(cursor_row);
 				void goto(rowHref(cursor_row.id));
-			}
-		},
-		{
-			keys: ['a'],
-			label: 'Ask an agent about the selected issue',
-			group: 'Agent',
-			when: () => agent_visible,
-			run: () => {
-				if (cursor_row === undefined) {
-					return false;
-				}
-				app_state.openAgent({
-					project_id,
-					issue_id: cursor_row.id,
-					issue_title: cursor_row.title
-				});
 			}
 		}
 	]);

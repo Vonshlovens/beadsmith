@@ -5,12 +5,11 @@
 	 * desktop, where each icon names itself in a tooltip, and overlays the
 	 * content below 900px.
 	 *
-	 * Order follows use: your own work first (Todos for admins, First Mate,
-	 * Ready, Projects), then the project in view, then agents and history.
+	 * Order follows use: your own work first (Todos for admins, Ready,
+	 * Projects), then the project in view, then history.
 	 */
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
-	import CalendarCheckIcon from 'phosphor-svelte/lib/CalendarCheckIcon';
 	import ClockCounterClockwiseIcon from 'phosphor-svelte/lib/ClockCounterClockwiseIcon';
 	import FoldersIcon from 'phosphor-svelte/lib/FoldersIcon';
 	import KanbanIcon from 'phosphor-svelte/lib/KanbanIcon';
@@ -18,8 +17,6 @@
 	import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
 	import ListChecksIcon from 'phosphor-svelte/lib/ListChecksIcon';
 	import FunnelSimpleIcon from 'phosphor-svelte/lib/FunnelSimpleIcon';
-	import RobotIcon from 'phosphor-svelte/lib/RobotIcon';
-	import SteeringWheelIcon from 'phosphor-svelte/lib/SteeringWheelIcon';
 	import TerminalWindowIcon from 'phosphor-svelte/lib/TerminalWindowIcon';
 	import { auth, authErrorMessage } from '#lib/client/auth.js';
 	import { currentProject, currentViewer } from '#lib/client/projects.svelte.js';
@@ -62,16 +59,7 @@
 	const is_admin = $derived(viewer?.role === 'admin');
 
 	const sections = $derived.by((): NavSection[] => {
-		// First Mate leads: it is where `/` lands (src/lib/client/home.ts).
-		const mine: NavItem[] = [
-			{
-				href: '/first-mate',
-				label: 'First Mate',
-				icon: SteeringWheelIcon,
-				active: path === '/first-mate',
-				keys: 'g f'
-			}
-		];
+		const mine: NavItem[] = [];
 		if (is_admin) {
 			mine.push({
 				href: '/todos',
@@ -123,33 +111,11 @@
 						icon: KanbanIcon,
 						active: board_active,
 						keys: 'g b'
-					},
-					{
-						href: `/automations?project=${encodeURIComponent(current.id)}`,
-						label: 'Automations',
-						icon: CalendarCheckIcon,
-						active: path === '/automations' && page.url.searchParams.get('project') === current.id
 					}
 				]
 			});
 		}
 		const system: NavItem[] = [
-			{
-				href: '/missions',
-				label: 'Missions',
-				icon: RobotIcon,
-				active: path === '/missions',
-				keys: 'g m'
-			},
-			{
-				href: '/automations',
-				label: 'Automations',
-				icon: CalendarCheckIcon,
-				active:
-					(path === '/automations' && !page.url.searchParams.has('project')) ||
-					path.startsWith('/automations/'),
-				keys: 'g u'
-			},
 			{
 				href: '/activity',
 				label: 'Activity log',
@@ -167,7 +133,7 @@
 				keys: 'g c'
 			});
 		}
-		result.push({ label: 'Agents and history', items: system });
+		result.push({ label: 'History', items: system });
 		return result;
 	});
 

@@ -3,10 +3,8 @@
  *
  * Columns follow STATUS_KEYS. The page already filters the issue set; this
  * module decides which columns appear and the order of cards inside them.
- * Collapse prefs live in board-prefs.ts. Drag-to-dispatch lives in
- * board-dispatch.ts. Keyboard focus and the Send-to-agent menu live in
- * board-keyboard.ts and share that same map. Column create is File dispatch
- * with an optional target status.
+ * Collapse prefs live in board-prefs.ts. Keyboard focus lives in
+ * board-keyboard.ts and shares that same map. The board is read-only.
  */
 import { statusKey, statusLabel, STATUS_KEYS } from './format.js';
 import type { StatusKey } from './format.js';
@@ -104,33 +102,4 @@ export function groupBoardColumns(
 		label: statusLabel(status),
 		issues: sortBoardCards(buckets.get(status) ?? [])
 	}));
-}
-
-/**
- * Status to send on File after `bd create`. Open is the create default, so
- * the worker skips the follow-up update.
- *
- * @param status - Column the operator clicked, or undefined from the header File button.
- */
-export function fileStatusAfterCreate(status: StatusKey | undefined): StatusKey | undefined {
-	return status === undefined || status === 'open' ? undefined : status;
-}
-
-/**
- * Dialog heading when filing into a named column.
- *
- * @param status - Column the operator clicked.
- */
-export function boardCreateHeading(status: StatusKey): string {
-	return `New ${statusLabel(status)} issue`;
-}
-
-/**
- * Whether a board column should offer File-into-this-column.
- * Projects are always SQL-readonly; "writable" means File dispatch is allowed.
- *
- * @param file_enabled - Effective File allow (key + arm + per-project file).
- */
-export function boardColumnCreateEnabled(file_enabled: boolean): boolean {
-	return file_enabled;
 }

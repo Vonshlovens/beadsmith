@@ -60,9 +60,9 @@ source. The decision record is
   first, with optional TLS checked against the system's trusted roots. See
   [TLS](#tls).
 
-It reads only. Dispatch (the web board's drag to an agent included),
-accounts, the console, backups, the Ready deck across projects, todos and
-the command palette's actions are web-only.
+It reads only. Accounts, the console, backups, the Ready deck across
+projects, todos, saved views and the command palette's actions are
+web-only.
 
 ## Ready and blockers
 
@@ -118,8 +118,8 @@ selects it and a double click reads it; `j` and `k` walk a column, `h` and
 Each column scrolls by itself and builds only the cards in view, like the
 table, so a long Closed column costs what its visible cards do. Columns
 share the pane's width down to 190 points each; narrower than that and the
-board scrolls sideways instead. Cards cannot be dragged: on the web a drag
-asks an agent to do the work, and this client only reads.
+board scrolls sideways instead. Cards cannot be dragged, here or on the
+web: both clients only read.
 
 The grouping is `lanes` in [`src/app.rs`](src/app.rs), rebuilt with the
 filtered list it is derived from, and the layout is saved as `view.layout`

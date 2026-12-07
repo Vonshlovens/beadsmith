@@ -17,9 +17,6 @@ import {
 	resolveTheme,
 	toThemePreference
 } from '#lib/client/theme.js';
-import type { AgentTarget } from '#lib/client/agent.js';
-import type { LoopTarget } from '#lib/client/loop.js';
-import { run_place } from '#lib/client/agent-runner.svelte.js';
 import type { ResolvedTheme, StatusSnapshot, ThemePreference } from '#lib/types.js';
 
 const RAIL_KEY = 'bdui:rail-collapsed';
@@ -34,22 +31,14 @@ class AppState {
 	status_error = $state<string | null>(null);
 	rail_collapsed = $state(false);
 	rail_open = $state(false);
-	/** First Mate command palette. Not persisted. */
-	first_mate_open = $state(false);
-	/** Bumped so `/first-mate` focuses and selects its input. */
-	first_mate_focus_tick = $state(0);
+	/** The ⌘K command palette. Not persisted. */
+	palette_open = $state(false);
 	/** The `?` keyboard shortcut overlay. */
 	shortcuts_open = $state(false);
-	/** "Change this" mode (ADR-0025 rule 10): admins point at the page to request a change. */
-	change_this_on = $state(false);
 	/** The Recent changes drawer opened from the top bar. Not persisted. */
 	activity_open = $state(false);
 	/** When this browser last closed Recent changes (epoch ms); 0 before the first time. */
 	activity_seen_at = $state(0);
-	/** The issue the agent dialog is about; null while it is closed. */
-	agent_target = $state<AgentTarget | null>(null);
-	/** Where the loop dialog starts a loop; null while it is closed. */
-	loop_target = $state<LoopTarget | null>(null);
 	/** Last project route visited, so `g i` works from cross-project pages. */
 	last_project_id = $state<string | null>(null);
 	/** Stored preference, seeded from the shell that the server rendered. */
@@ -66,7 +55,6 @@ class AppState {
 	 */
 	setStatus(status: StatusSnapshot | null) {
 		this.status = status;
-		if (status !== null) run_place.syncProviders(status.dispatch.providers);
 	}
 
 	/** Read the persisted rail preference. Safe to call on the server. */
@@ -198,15 +186,15 @@ class AppState {
 		this.rail_open = false;
 	}
 
-	/** Open the First Mate palette and close the overlay drawer if it is up. */
-	openFirstMate() {
+	/** Open the command palette and close the overlay drawer if it is up. */
+	openPalette() {
 		this.closeDrawer();
 		this.closeActivity();
-		this.first_mate_open = true;
+		this.palette_open = true;
 	}
 
-	closeFirstMate() {
-		this.first_mate_open = false;
+	closePalette() {
+		this.palette_open = false;
 	}
 
 	/** Close the Recent changes drawer, recording what it showed as seen. */
@@ -221,47 +209,8 @@ class AppState {
 	/** Open the Recent changes drawer; it replaces the palette and the rail drawer. */
 	openActivity() {
 		this.closeDrawer();
-		this.first_mate_open = false;
+		this.palette_open = false;
 		this.activity_open = true;
-	}
-
-	/** Focus the First Mate page input. Does not open the popup. */
-	focusFirstMatePage() {
-		this.first_mate_focus_tick += 1;
-	}
-
-	/**
-	 * Open the agent dialog on one issue (key `a`).
-	 *
-	 * @param target - The issue, and optionally an intent or thread to start on.
-	 */
-	openAgent(target: AgentTarget) {
-		this.closeDrawer();
-		this.first_mate_open = false;
-		this.closeActivity();
-		this.loop_target = null;
-		this.agent_target = target;
-	}
-
-	closeAgent() {
-		this.agent_target = null;
-	}
-
-	/**
-	 * Open the loop dialog on a project or one bead (key `L`).
-	 *
-	 * @param target - The project, and the bead when started from one.
-	 */
-	openLoop(target: LoopTarget) {
-		this.closeDrawer();
-		this.first_mate_open = false;
-		this.closeActivity();
-		this.agent_target = null;
-		this.loop_target = target;
-	}
-
-	closeLoop() {
-		this.loop_target = null;
 	}
 
 	/** Collapse the desktop rail, or open the drawer on a narrow screen. */

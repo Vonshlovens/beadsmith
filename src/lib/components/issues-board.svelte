@@ -2,19 +2,14 @@
 	/**
 	 * Horizontal status board for the already-filtered issue set. Columns are
 	 * keyed by status; cards navigate to issue detail. Collapse is local
-	 * presentation and column create is File dispatch. Dragging a card onto another column, or choosing Send to
-	 * agent from the keyboard, opens a confirm modal to dispatch an agent; the
-	 * card stays put until Beads changes.
+	 * presentation. The board is read-only: status changes come from Beads.
 	 */
 	import { tip } from '#lib/client/tooltip.js';
 	import { tick, untrack } from 'svelte';
 	import { browser } from '$app/env';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
-	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 	import BoardCard from '#lib/components/board-card.svelte';
-	import BoardDispatchDialog from '#lib/components/board-dispatch-dialog.svelte';
-	import { boardCreateHeading, groupBoardColumns } from '#lib/client/board.js';
-	import { boardDropIntent, type BoardDispatchPending } from '#lib/client/board-dispatch.js';
+	import { groupBoardColumns } from '#lib/client/board.js';
 	import {
 		boardColumnAccessibleName,
 		isBoardNavKey,
@@ -22,10 +17,7 @@
 		VIM_BOARD_KEYS,
 		type BoardNavTarget
 	} from '#lib/client/board-keyboard.js';
-	import { agentAvailability } from '#lib/client/agent.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
-	import { currentProject, statusSnapshot } from '#lib/client/projects.svelte.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
 	import {
 		boardCollapsedStorageKey,
 		expandCollapsedColumn,
@@ -41,22 +33,9 @@
 		project_id: string;
 		status_filter: string[];
 		include_closed: boolean;
-		dispatch_enabled?: boolean;
-		tackle_enabled?: boolean;
-		can_create?: boolean;
-		oncreate?: (status: StatusKey) => void;
 	}
 
-	let {
-		issues,
-		project_id,
-		status_filter,
-		include_closed,
-		dispatch_enabled = false,
-		tackle_enabled = false,
-		can_create = false,
-		oncreate
-	}: Props = $props();
+	let { issues, project_id, status_filter, include_closed }: Props = $props();
 
 	const columns = $derived(groupBoardColumns(issues, { status_filter, include_closed }));
 	const nav_columns = $derived(
@@ -70,19 +49,6 @@
 	/** Statuses whose cards are hidden; header + count stay visible. */
 	let collapsed = $state<Set<StatusKey>>(new Set());
 	let board_el = $state<HTMLElement | null>(null);
-	let dragging = $state<{ issue_id: string; source_status: StatusKey } | null>(null);
-	let drop_status = $state<StatusKey | null>(null);
-	let suppress_click = $state(false);
-	let pending = $state<BoardDispatchPending | null>(null);
-	let press = $state<{
-		pointer_id: number;
-		x: number;
-		y: number;
-		issue: IssueSummary;
-	} | null>(null);
-
-	const DRAG_THRESHOLD_PX = 6;
-
 	$effect(() => {
 		const id = project_id;
 		if (!browser) {
@@ -122,23 +88,6 @@
 	 */
 	function toggleColumn(status: StatusKey) {
 		persistCollapsed(toggleCollapsed(collapsed, status));
-	}
-
-	function findIssue(issue_id: string): IssueSummary | undefined {
-		return issues.find((issue) => issue.id === issue_id);
-	}
-
-	function requestDispatch(issue: IssueSummary, destination: StatusKey) {
-		const source = statusKey(issue.status);
-		const intent = boardDropIntent(source, destination);
-		if (intent.kind !== 'dispatch') {
-			return;
-		}
-		pending = {
-			issue,
-			source_status: source,
-			action: intent.action
-		};
 	}
 
 	function currentNavTarget(node: EventTarget | null): BoardNavTarget | null {
@@ -219,17 +168,6 @@
 		focusNavTarget(result.target);
 	}
 
-	const agent_visible = $derived(
-		agentAvailability(statusSnapshot(), currentProject()?.allow).visible
-	);
-
-	/** The card that has keyboard focus, if any. */
-	function focusedIssue(): IssueSummary | undefined {
-		const card = document.activeElement?.closest('[data-board-card-id]');
-		const id = card?.getAttribute('data-board-card-id');
-		return id ? findIssue(id) : undefined;
-	}
-
 	// The board moves focus itself (below); these entries put it in the overlay.
 	useHotkeys(() => [
 		{
@@ -237,20 +175,6 @@
 			label: 'Move between cards (or the arrow keys)',
 			group: 'Board',
 			display_only: true
-		},
-		{ keys: ['m'], label: 'Send the focused card to an agent', group: 'Board', display_only: true },
-		{
-			keys: ['a'],
-			label: 'Ask an agent about the focused card',
-			group: 'Agent',
-			when: () => agent_visible,
-			run: () => {
-				const issue = focusedIssue();
-				if (issue === undefined) {
-					return false;
-				}
-				app_state.openAgent({ project_id, issue_id: issue.id, issue_title: issue.title });
-			}
 		}
 	]);
 
@@ -267,136 +191,10 @@
 		window.addEventListener('keydown', on_key);
 		return () => window.removeEventListener('keydown', on_key);
 	});
-
-	function statusFromPoint(client_x: number, client_y: number): StatusKey | undefined {
-		if (!browser) {
-			return undefined;
-		}
-		const node = document.elementFromPoint(client_x, client_y);
-		if (!(node instanceof Element)) {
-			return undefined;
-		}
-		const column = node.closest('[data-board-status]');
-		const raw = column?.getAttribute('data-board-status');
-		if (raw === null || raw === undefined) {
-			return undefined;
-		}
-		return statusKey(raw);
-	}
-
-	function highlightDestination(source: StatusKey, destination: StatusKey | undefined) {
-		if (destination === undefined) {
-			drop_status = null;
-			return;
-		}
-		if (collapsed.has(destination)) {
-			persistCollapsed(expandCollapsedColumn(collapsed, destination));
-		}
-		if (boardDropIntent(source, destination).kind === 'dispatch') {
-			drop_status = destination;
-			return;
-		}
-		drop_status = null;
-	}
-
-	function endPointerDrag() {
-		press = null;
-		dragging = null;
-		drop_status = null;
-	}
-
-	function suppressCardClick(event: MouseEvent) {
-		if (!suppress_click) {
-			return;
-		}
-		event.preventDefault();
-		event.stopPropagation();
-		suppress_click = false;
-	}
-
-	function onCardPointerDown(issue: IssueSummary, event: PointerEvent) {
-		if (event.button !== 0) {
-			return;
-		}
-		press = {
-			pointer_id: event.pointerId,
-			x: event.clientX,
-			y: event.clientY,
-			issue
-		};
-	}
-
-	function onPointerMove(event: PointerEvent) {
-		if (press === null || event.pointerId !== press.pointer_id) {
-			return;
-		}
-		const dx = event.clientX - press.x;
-		const dy = event.clientY - press.y;
-		if (dragging === null) {
-			if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) {
-				return;
-			}
-			dragging = {
-				issue_id: press.issue.id,
-				source_status: statusKey(press.issue.status)
-			};
-			suppress_click = true;
-		}
-		event.preventDefault();
-		highlightDestination(dragging.source_status, statusFromPoint(event.clientX, event.clientY));
-	}
-
-	function onPointerUp(event: PointerEvent) {
-		if (press === null || event.pointerId !== press.pointer_id) {
-			return;
-		}
-		const source = dragging?.source_status ?? statusKey(press.issue.status);
-		const issue = findIssue(press.issue.id) ?? press.issue;
-		const destination =
-			dragging === null ? undefined : statusFromPoint(event.clientX, event.clientY);
-		endPointerDrag();
-		if (destination === undefined) {
-			return;
-		}
-		const intent = boardDropIntent(source, destination);
-		if (intent.kind !== 'dispatch') {
-			return;
-		}
-		pending = {
-			issue,
-			source_status: source,
-			action: intent.action
-		};
-	}
-
-	function onPointerCancel(event: PointerEvent) {
-		if (press === null || event.pointerId !== press.pointer_id) {
-			return;
-		}
-		endPointerDrag();
-	}
-
-	$effect(() => {
-		if (!browser || press === null) {
-			return;
-		}
-		const move = (event: PointerEvent) => onPointerMove(event);
-		const up = (event: PointerEvent) => onPointerUp(event);
-		const cancel = (event: PointerEvent) => onPointerCancel(event);
-		window.addEventListener('pointermove', move);
-		window.addEventListener('pointerup', up);
-		window.addEventListener('pointercancel', cancel);
-		return () => {
-			window.removeEventListener('pointermove', move);
-			window.removeEventListener('pointerup', up);
-			window.removeEventListener('pointercancel', cancel);
-		};
-	});
 </script>
 
 <p id="board-kbd-help" class="sr-only">
-	Arrow keys move between cards and columns. M or Send to agent opens the same dispatch confirm as
-	dropping a card. Enter opens the issue. Status does not change until an agent updates Beads.
+	Arrow keys move between cards and columns. Enter opens the issue.
 </p>
 <div
 	class="board"
@@ -410,7 +208,6 @@
 		<section
 			class="board-col"
 			class:is-collapsed={is_collapsed}
-			class:is-drop-target={drop_status === column.status}
 			data-board-status={column.status}
 			aria-label={boardColumnAccessibleName(column.label, column.issues.length)}
 		>
@@ -433,17 +230,6 @@
 					<span class="count mono-num">{column.issues.length}</span>
 					<CaretDownIcon class="caret" aria-hidden="true" />
 				</button>
-				{#if can_create && !is_collapsed}
-					<button
-						class="board-col-new"
-						type="button"
-						aria-label={boardCreateHeading(column.status)}
-						{@attach tip(boardCreateHeading(column.status))}
-						onclick={() => oncreate?.(column.status)}
-					>
-						<PlusIcon class="plus" aria-hidden="true" />
-					</button>
-				{/if}
 			</header>
 			{#if !is_collapsed}
 				<div
@@ -455,14 +241,7 @@
 						<p class="board-empty">None</p>
 					{:else}
 						{#each column.issues as issue (issue.id)}
-							<BoardCard
-								{issue}
-								{project_id}
-								dragging={dragging?.issue_id === issue.id}
-								oncardpointerdown={(event) => onCardPointerDown(issue, event)}
-								onclicksuppress={suppressCardClick}
-								ondispatchdestination={(destination) => requestDispatch(issue, destination)}
-							/>
+							<BoardCard {issue} {project_id} />
 						{/each}
 					{/if}
 				</div>
@@ -470,8 +249,6 @@
 		</section>
 	{/each}
 </div>
-
-<BoardDispatchDialog {project_id} bind:pending {dispatch_enabled} {tackle_enabled} />
 
 <style>
 	.board {
@@ -493,11 +270,6 @@
 		background: var(--s1);
 		border: 1px solid var(--line-2);
 		border-radius: var(--r-2);
-	}
-
-	.board-col.is-drop-target {
-		border-color: var(--em-400);
-		box-shadow: 0 0 0 1px var(--em-400);
 	}
 
 	.board-col.is-collapsed {
@@ -571,36 +343,6 @@
 		margin-left: auto;
 		font-size: var(--t-xs);
 		color: var(--tx-dim);
-	}
-
-	.board-col-new {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex: none;
-		margin: 6px 8px 6px 0;
-		padding: 0;
-		width: 26px;
-		height: 26px;
-		border: 1px solid var(--line-2);
-		border-radius: var(--r-1);
-		background: var(--bg);
-		color: var(--tx);
-		font: inherit;
-		font-size: var(--t-xs);
-		cursor: pointer;
-	}
-	.board-col-new:hover {
-		background: var(--s3);
-		border-color: var(--line-2);
-	}
-	.board-col-new:focus-visible {
-		outline: 2px solid var(--em-400);
-		outline-offset: 1px;
-	}
-	.board-col-new :global(.plus) {
-		width: 14px;
-		height: 14px;
 	}
 
 	.board-col-toggle :global(.caret) {

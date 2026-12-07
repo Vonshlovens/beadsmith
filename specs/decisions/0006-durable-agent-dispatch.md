@@ -4,7 +4,10 @@ Date: 2026-08-17 (updated 2026-09-03, 2026-10-17, 2026-10-28 provider-neutral)
 
 ## Status
 
-accepted. Amended by [0015](./0015-scoped-agent-sandboxes.md): agents run
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Amended by [0015](./0015-scoped-agent-sandboxes.md): agents run
 in scoped sandboxes, a beads sandbox may ask for repository work through this
 dispatch API, and admins may see a sandbox agent's raw terminal. Amended by
 [0018](./0018-sand-e2b-sandboxes.md): several providers may be configured at

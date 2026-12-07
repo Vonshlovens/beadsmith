@@ -23,8 +23,9 @@ authority.
 | Same-repo **lifecycle** (create, claim, close, comment) | `bd` in the agent's workspace | The Beads CLI plus a private path to that project's Dolt data. |
 
 Beadsmith stays read-only. It does not grow a `bd` binary, a workspace mount,
-or a Dolt write path to help agents. File and Tackle in the UI launch an agent
-that owns `bd` ([file-tackle-dispatch.md](./file-tackle-dispatch.md)).
+or a Dolt write path to help agents. Agents change Beads with `bd` in their
+own environment; Beadsmith launches none of them
+([ADR-0026](../specs/decisions/0026-v2-control-plane-without-in-app-ai.md)).
 
 ## How it works
 
@@ -54,7 +55,7 @@ exactly matches the allowlist; otherwise it answers a generic 403 and logs
 The principal is a read-only `member` with no account and no session. It may
 call GET/HEAD under `/api` (`/api/projects`, issue lists, issue detail,
 activity, status). It may not mint a cookie, load HTML, call any mutation
-(theme, refresh, dispatch), or reach admin-only `/api/console/*` reads.
+(theme, refresh, todos), or reach admin-only `/api/console/*` reads.
 Host, Origin, and rate-limit checks still apply. Identity comes only from the
 verified JWT, never from a `CF-Access-Client-Id` request header.
 
@@ -99,9 +100,6 @@ gets the same scope; list it only if that is acceptable.
    control plane, and hands every agent a database credential.
 3. **Tailscale in every agent so it reaches the private Dolt host.** Couples
    every agent VM to the private network and still skips this service.
-   Operator-run agent sandboxes are a different case: they join the private
-   network under a policy that limits each one to its scope
-   ([ADR-0015](../specs/decisions/0015-scoped-agent-sandboxes.md)).
 4. **A shared static token.** No subject, no per-caller revocation. The old
    `BDX_AUTH_TOKEN` is gone for that reason.
 5. **Bypass or Everyone on the Access application.** A machine caller is not a

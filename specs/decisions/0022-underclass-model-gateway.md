@@ -4,7 +4,10 @@ Date: 2026-11-11
 
 ## Status
 
-accepted. Records how Beadsmith uses
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Records how Beadsmith uses
 [Underclass](https://github.com/ghuntley/underclass), which
 [0016](./0016-first-mate-worker-runtime.md) already runs on forge behind the
 guest's key-injecting filter. Keeps rule 6 of

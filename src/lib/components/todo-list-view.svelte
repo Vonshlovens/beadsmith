@@ -57,13 +57,11 @@
 		todos = $bindable(),
 		done_todos = $bindable(),
 		now,
-		onroute,
 		ensureDone
 	}: {
 		todos: Todo[];
 		done_todos: Todo[];
 		now: Date;
-		onroute: (todo: Todo) => void;
 		/** Load completed todos if they are not loaded yet. */
 		ensureDone: () => Promise<void>;
 	} = $props();
@@ -788,9 +786,6 @@
 		},
 		numbers: () => (numbers = !numbers),
 		palette: () => void openPrompt({ kind: 'command', text: '' }),
-		route: () => {
-			if (cursor_todo !== undefined) onroute(cursor_todo);
-		},
 		cancel: () => {
 			if (pick !== null) revertPick();
 			else if (visual !== null) endVisual();
@@ -801,10 +796,6 @@
 
 	function live(id: string): boolean {
 		if (id === 'match_next' || id === 'match_prev') return query.trim() !== '';
-		if (id === 'route') {
-			// A routed todo may be routed again after a failed launch; the page checks.
-			return cursor_todo !== undefined && cursor_todo.status === 'open';
-		}
 		return true;
 	}
 

@@ -84,12 +84,14 @@ come from its plugins): `pnpm run format`, or
 with no project config and rewrites most of the repository. `vp check` only
 lints. Prettier never touches `fleet/secrets/` (sops owns those files).
 
-## Agents launched by Beadsmith
+## Beads skills
 
-`.agents/skills/{file,tackle,comment,discuss}` are part of the product: the
-dispatch prompts in `src/lib/server/dispatch/prompts.ts` point agents at them
-([docs/file-tackle-dispatch.md](docs/file-tackle-dispatch.md)). Change them
-with the prompts and their tests.
+`.agents/skills/{file,tackle,comment,discuss}` are how an agent files,
+tackles, comments on and discusses Beads issues with `bd`. Beadsmith no longer
+launches agents (v2,
+[ADR-0026](specs/decisions/0026-v2-control-plane-without-in-app-ai.md)); keep
+the skills working on their own, since planned agent providers are expected to
+point agents at them.
 
 ## Working in a shared checkout
 

@@ -1,11 +1,8 @@
 <script lang="ts">
 	/**
-	 * One grown thing (ADR-0025 rules 1, 2, 5, 7 and 9), read as the viewer.
-	 * A view shows its rows through the project read path, as a list
-	 * (optionally grouped) or a board per project; a catalog surface is drawn
-	 * natively from its component tree with its bindings resolved as the
-	 * viewer; a sandboxed app runs in its frame, reading through the bridge as
-	 * the viewer. The owner also sees the history, newest first, and reverts (a
+	 * One saved view (ADR-0025 rules 1, 2, 5, 7 and 9), read as the viewer:
+	 * its rows through the project read path, as a list (optionally grouped)
+	 * or a board per project. The owner also sees the history, newest first, and reverts (a
 	 * new revision copying an old one forward), publishes a revision, or
 	 * deletes it, and edits a view's name, description and filters in place
 	 * (each save a new revision). Any admin may unpublish one members see.
@@ -17,7 +14,6 @@
 	import FunnelSimpleIcon from 'phosphor-svelte/lib/FunnelSimpleIcon';
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
-	import AppFrame from '#lib/components/app/app-frame.svelte';
 	import ConfirmDialog from '#lib/components/confirm-dialog.svelte';
 	import EditViewDialog from '#lib/components/edit-view-dialog.svelte';
 	import EmptyState from '#lib/components/empty-state.svelte';
@@ -25,14 +21,11 @@
 	import IssueRows from '#lib/components/issue-rows.svelte';
 	import IssuesBoard from '#lib/components/issues-board.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
-	import SurfaceTree from '#lib/components/surface/surface-tree.svelte';
 	import ViewStateBadge from '#lib/components/view-state-badge.svelte';
-	import { agentAvailability } from '#lib/client/agent.js';
 	import { api, errorMessage } from '#lib/client/api.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
 	import { stepFocus } from '#lib/client/list-focus.js';
-	import { currentViewer, projectList, statusSnapshot } from '#lib/client/projects.svelte.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
+	import { currentViewer, projectList } from '#lib/client/projects.svelte.js';
 	import { tip } from '#lib/client/tooltip.js';
 	import {
 		describeViewSpec,
@@ -41,7 +34,6 @@
 		viewBoardProjects
 	} from '#lib/client/views.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import type { ReadyIssue } from '#lib/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -54,11 +46,7 @@
 	let editing = $state(false);
 
 	const view = $derived(data.view);
-	const surface = $derived(data.surface);
-	const app = $derived(data.app);
-	/** Whichever kind this slug is; the header, history and dialogs treat every kind alike. */
-	const thing = $derived(view ?? surface ?? app);
-	const kind_word = $derived(view !== null ? 'view' : surface !== null ? 'surface' : 'app');
+	const thing = $derived(view);
 	const result = $derived(data.result);
 	const is_admin = $derived(currentViewer()?.role === 'admin');
 	const names = $derived(new Map(projectList().map((p) => [p.id, p.name])));
@@ -68,7 +56,6 @@
 		view === null || result === null ? [] : groupViewIssues(result.issues, view.spec.group_by)
 	);
 	const boards = $derived(result === null ? [] : viewBoardProjects(result.issues));
-	const agent_visible = $derived(agentAvailability(statusSnapshot()).visible);
 	const can_unpublish = $derived(is_admin && thing?.published === true);
 	/** The project page with this view's filters, when that page can show them. */
 	const project_href = $derived(view === null ? null : projectPageHref(view.slug, view.spec));
@@ -87,37 +74,7 @@
 				: `Revision ${thing.revision}`
 	);
 	/** j/k step through issue rows; a board brings its own keys. */
-	const has_rows = $derived(
-		view !== null
-			? view.spec.presentation !== 'board'
-			: surface !== null &&
-					surface.spec.components.some((c) => c.component === 'IssueList') &&
-					!surface.spec.components.some((c) => c.component === 'IssueBoard')
-	);
-
-	/** The owner's and admins' operations, for whichever kind this is. */
-	const ops = $derived(
-		view !== null
-			? {
-					revert: (n: number) => api.revertView(data.slug, n),
-					publish: (n?: number) => api.publishView(data.slug, n),
-					unpublish: async () => (await api.unpublishView(data.slug)).view,
-					remove: () => api.deleteView(data.slug)
-				}
-			: surface !== null
-				? {
-						revert: (n: number) => api.revertSurface(data.slug, n),
-						publish: (n?: number) => api.publishSurface(data.slug, n),
-						unpublish: async () => (await api.unpublishSurface(data.slug)).surface,
-						remove: () => api.deleteSurface(data.slug)
-					}
-				: {
-						revert: (n: number) => api.revertApp(data.slug, n),
-						publish: (n?: number) => api.publishApp(data.slug, n),
-						unpublish: async () => (await api.unpublishApp(data.slug)).app,
-						remove: () => api.deleteApp(data.slug)
-					}
-	);
+	const has_rows = $derived(view !== null && view.spec.presentation !== 'board');
 
 	async function refresh() {
 		refreshing = true;
@@ -144,12 +101,12 @@
 	}
 
 	function revert(number: number) {
-		void act(() => ops.revert(number), `Reverted to r${number}`, 'Could not revert');
+		void act(() => api.revertView(data.slug, number), `Reverted to r${number}`, 'Could not revert');
 	}
 
 	function publish(number?: number) {
 		void act(
-			() => ops.publish(number),
+			() => api.publishView(data.slug, number),
 			number === undefined ? 'Published: members see it now' : `Published r${number}`,
 			'Could not publish'
 		);
@@ -159,7 +116,7 @@
 		if (busy || thing === null) return;
 		busy = true;
 		try {
-			const after = await ops.unpublish();
+			const after = (await api.unpublishView(data.slug)).view;
 			toast.success(`${thing.name} is hidden from members`);
 			if (after === null) {
 				// Another admin's: nobody but its owner can see it now.
@@ -178,7 +135,7 @@
 		if (busy || thing === null) return;
 		busy = true;
 		try {
-			await ops.remove();
+			api.deleteView(data.slug);
 			toast.success(`${thing.name} deleted`);
 			await goto('/views');
 		} catch (error) {
@@ -186,14 +143,6 @@
 		} finally {
 			busy = false;
 		}
-	}
-
-	function ask(issue: ReadyIssue) {
-		app_state.openAgent({
-			project_id: issue.project_id,
-			issue_id: issue.id,
-			issue_title: issue.title
-		});
 	}
 
 	useHotkeys(() =>
@@ -309,7 +258,7 @@
 			<div class="banner banner-err" role="alert">
 				<i class="dot dot-blocked" style="margin-top:5px" aria-hidden="true"></i>
 				<div class="banner-bd">
-					<b>This {kind_word}'s data could not be read.</b>
+					<b>This view's data could not be read.</b>
 					<div class="mt-2">{data.run_error}</div>
 				</div>
 				<div class="banner-acts">
@@ -318,28 +267,7 @@
 			</div>
 		{/if}
 
-		{#if surface !== null}
-			<div class="sf-body" bind:this={rows_el}>
-				<SurfaceTree
-					spec={surface.spec}
-					bindings={data.surface_data?.bindings ?? null}
-					name={surface.name}
-					slug={surface.slug}
-					revision={surface.revision}
-					can_act={is_admin}
-				/>
-			</div>
-		{:else if app !== null}
-			<div class="sf-body">
-				<AppFrame
-					slug={app.slug}
-					name={app.name}
-					revision={app.revision}
-					theme={app_state.resolved_theme}
-					role={currentViewer()?.role ?? 'member'}
-				/>
-			</div>
-		{:else if view !== null && result !== null}
+		{#if view !== null && result !== null}
 			{#if result.skipped.length > 0}
 				<div class="banner banner-warn" role="status">
 					<div class="banner-bd">
@@ -392,8 +320,6 @@
 							<IssueRows
 								issues={group.issues}
 								label={group.label ? `${view.name}: ${group.label}` : view.name}
-								{agent_visible}
-								onask={ask}
 							/>
 						</section>
 					{/each}
@@ -405,11 +331,7 @@
 			<GrownHistory
 				revisions={data.revisions}
 				{busy}
-				revert_help={view !== null
-					? 'Adds a new revision with this one’s name, description and filters'
-					: surface !== null
-						? 'Adds a new revision with this one’s name, description and layout'
-						: 'Adds a new revision with this one’s name, description and code'}
+				revert_help="Adds a new revision with this one’s name, description and filters"
 				onrevert={revert}
 				onpublish={publish}
 			/>
@@ -421,8 +343,8 @@
 		<ConfirmDialog
 			bind:open={confirm_delete}
 			title="Delete {thing.name}?"
-			description="The {kind_word} and its whole history are removed, for you and for any member it was published to. Issues are not touched."
-			confirm_label="Delete {kind_word}"
+			description="The view and its whole history are removed, for you and for any member it was published to. Issues are not touched."
+			confirm_label="Delete view"
 			destructive
 			onconfirm={remove}
 		/>
@@ -462,9 +384,6 @@
 		border-radius: var(--r-1);
 		color: var(--tx-mid);
 		font-size: var(--t-xs);
-	}
-	.sf-body {
-		margin: var(--s-4) 0 var(--s-6);
 	}
 	.sec-hd h2.lbl {
 		margin: 0;

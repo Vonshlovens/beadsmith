@@ -17,10 +17,7 @@
 	import IssueDetailView from '#lib/components/issue-detail-view.svelte';
 	import PriorityChip from '#lib/components/priority-chip.svelte';
 	import { api, errorMessage } from '#lib/client/api.js';
-	import { agentAvailability } from '#lib/client/agent.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
-	import { currentProject, statusSnapshot } from '#lib/client/projects.svelte.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
 	import { relativeShort, splitIssueId, statusKey, statusLabel } from '#lib/client/format.js';
 	import { issueDetailHref } from '#lib/client/issue-view.js';
 	import {
@@ -31,15 +28,14 @@
 		stepSelection,
 		type ParadeSectionId
 	} from '#lib/client/parade.js';
-	import type { IssueDetail, IssueSummary, Mission } from '#lib/types.js';
+	import type { IssueDetail, IssueSummary } from '#lib/types.js';
 
 	interface Props {
 		issues: IssueSummary[];
 		project_id: string;
-		tackle_enabled: boolean;
 	}
 
-	let { issues, project_id, tackle_enabled }: Props = $props();
+	let { issues, project_id }: Props = $props();
 
 	/** Matches the CSS breakpoint that hides the pane. */
 	const PANE_QUERY = '(min-width: 900px)';
@@ -49,9 +45,6 @@
 	const FETCH_DELAY_MS = 90;
 
 	const sections = $derived(groupParade(issues));
-	const agent_visible = $derived(
-		agentAvailability(statusSnapshot(), currentProject()?.allow).visible
-	);
 
 	let collapsed = $state<Set<ParadeSectionId>>(parseCollapsed(null));
 	$effect(() => {
@@ -193,22 +186,6 @@
 				}
 				void goto(issueDetailHref(project_id, selected_id));
 			}
-		},
-		{
-			keys: ['a'],
-			label: 'Ask an agent about the selected issue',
-			group: 'Agent',
-			when: () => agent_visible,
-			run: () => {
-				if (selected === undefined) {
-					return false;
-				}
-				app_state.openAgent({
-					project_id,
-					issue_id: selected.id,
-					issue_title: selected.title
-				});
-			}
 		}
 	]);
 
@@ -223,9 +200,6 @@
 
 	let detail = $state<IssueDetail | undefined>(undefined);
 	let detail_error = $state<string | null>(null);
-	let missions = $state<Promise<{ missions: Mission[]; error: string | null }> | undefined>(
-		undefined
-	);
 
 	$effect(() => {
 		const id = selected_id;
@@ -238,12 +212,10 @@
 		detail_error = null;
 		detail = cached?.issue;
 		if (cached && Date.now() - cached.at < DETAIL_TTL_MS) {
-			missions = loadMissions(project, id);
 			return;
 		}
 		let live = true;
 		const timer = setTimeout(() => {
-			missions = loadMissions(project, id);
 			api
 				.issue(project, id)
 				.then((response) => {
@@ -263,21 +235,6 @@
 			clearTimeout(timer);
 		};
 	});
-
-	/**
-	 * File/Tackle/comment runs for one issue. Failure is shown, not thrown.
-	 *
-	 * @param project - Project id.
-	 * @param id - Issue id.
-	 */
-	async function loadMissions(project: string, id: string) {
-		try {
-			const response = await api.missions({ project_id: project, issue_id: id, limit: 20 });
-			return { missions: response.missions, error: null };
-		} catch (thrown) {
-			return { missions: [] as Mission[], error: errorMessage(thrown) };
-		}
-	}
 </script>
 
 <div class="parade">
@@ -344,8 +301,6 @@
 				{project_id}
 				header={detail?.id === selected.id ? detail : selected}
 				issue={detail?.id === selected.id ? detail : undefined}
-				{missions}
-				{tackle_enabled}
 				variant="pane"
 			>
 				{#snippet lead()}

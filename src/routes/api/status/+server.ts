@@ -1,10 +1,10 @@
 import type { RequestHandler } from './$types';
-import { getStatus, statusForViewer } from '#lib/server/status.js';
+import { getStatus } from '#lib/server/status.js';
 import { errorFromException, jsonResponse } from '#lib/server/security.js';
 
-export const GET: RequestHandler = async ({ locals }) => {
+export const GET: RequestHandler = async () => {
 	try {
-		return jsonResponse(statusForViewer(await getStatus(), locals.role));
+		return jsonResponse(await getStatus());
 	} catch (error) {
 		return errorFromException(error, 'unavailable');
 	}

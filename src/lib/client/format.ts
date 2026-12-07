@@ -2,7 +2,7 @@
  * Presentation helpers shared by every screen: relative stamps, id splitting,
  * and the status/priority vocabulary the design system encodes as beads.
  */
-import type { DispatchStatus, Project } from '#lib/types.js';
+import type { Project } from '#lib/types.js';
 
 /** Status values that have a bead and a badge in the design system. */
 export const STATUS_KEYS = [
@@ -225,25 +225,6 @@ export function depLabel(dep_type: string | undefined, direction: 'up' | 'down')
 		return direction === 'up' ? 'discovered from' : 'discovered';
 	}
 	return DEP_LABELS[key] ?? key ?? 'related';
-}
-
-const DISPATCH_BADGE: Record<DispatchStatus, StatusKey> = {
-	queued: 'deferred',
-	launching: 'in_progress',
-	launched: 'hooked',
-	running: 'in_progress',
-	succeeded: 'closed',
-	cancelled: 'deferred',
-	failed: 'blocked'
-};
-
-/**
- * Map a File/Tackle workflow status onto an existing badge colour.
- *
- * @param status - Durable dispatch status.
- */
-export function dispatchBadgeKey(status: DispatchStatus): StatusKey {
-	return DISPATCH_BADGE[status] ?? 'open';
 }
 
 /**

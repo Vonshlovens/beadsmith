@@ -4,7 +4,10 @@ Date: 2026-11-14
 
 ## Status
 
-accepted, being implemented. Builds on
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted, being implemented. Builds on
 [0020](./0020-first-mate-crew-tools.md) (crew tools are how a chat reaches
 Beadsmith) and [0004](./0004-service-local-sqlite.md)
 (app-owned rows live in `state.db`). Leaves the runners of

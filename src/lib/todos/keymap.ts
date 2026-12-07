@@ -74,7 +74,6 @@ export const LIST_ACTIONS: readonly ListAction[] = [
 	{ id: 'density', keys: ['D'], label: 'Cycle density', modes: N },
 	{ id: 'numbers', keys: ['L'], label: 'Toggle line numbers', modes: N },
 	{ id: 'palette', keys: [':', 'mod+p'], label: 'Command palette', modes: N },
-	{ id: 'route', keys: ['r'], label: 'Route to a project', modes: N },
 	{
 		id: 'cancel',
 		keys: ['Escape'],
@@ -93,7 +92,7 @@ export type ActionHandler = () => void | boolean;
  *
  * @param handlers - Action id → handler; actions without one are skipped.
  * @param mode - The current mode.
- * @param live - Extra per-action gate (`match_next` needs a search; `route` needs a routable row).
+ * @param live - Extra per-action gate (`match_next` needs a search).
  */
 export function listBindings(
 	handlers: Record<string, ActionHandler | undefined>,

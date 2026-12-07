@@ -7,19 +7,6 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Firecracker microVM guests on forge (fleet/hosts/forge/microvms.nix).
-    microvm = {
-      url = "github:microvm-nix/microvm.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # The Claude Code subscription pool on forge (fleet/hosts/forge/runtime.nix).
-    # devenv only serves underclass's own dev shell; pointing it at this flake
-    # keeps devenv's inputs out of the lock.
-    underclass = {
-      url = "github:ghuntley/underclass";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.devenv.follows = "";
-    };
   };
 
   outputs =
@@ -27,8 +14,6 @@
       self,
       nixpkgs,
       sops-nix,
-      microvm,
-      underclass,
     }:
     let
       lib = nixpkgs.lib;
@@ -77,12 +62,8 @@
       # deploy it: its age key is in the repo.
       nixosConfigurations.beads-vm = hostSystem "beads" [ ./fleet/hosts/beads/vm-test.nix ];
       # The agent-worker laptop (fleet/hosts/forge): `nixos-rebuild switch
-      # --flake .#forge`, run on the machine itself. Only forge hosts microVM
-      # guests, so only forge imports microvm.nix's host module.
-      nixosConfigurations.forge = hostSystem "forge" [
-        microvm.nixosModules.host
-        underclass.nixosModules.default
-      ];
+      # --flake .#forge`, run on the machine itself.
+      nixosConfigurations.forge = hostSystem "forge" [ ];
 
       packages = forSystems (
         pkgs:
@@ -114,11 +95,6 @@
               ./fleet/hosts/beads/vm-test.nix
               { virtualisation.vmVariant.virtualisation.host.pkgs = pkgs; }
             ]).config.system.build.vm;
-        }
-        // nixpkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-          # The forge guest's hc (ADR-0021): `nix build .#beadsmith-hc` checks
-          # the pinned hash without building the guest.
-          inherit (pkgs) beadsmith-hc;
         }
       );
 

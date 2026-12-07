@@ -6,7 +6,6 @@ import {
 	isLoopbackHost,
 	normalizeServiceTokenId,
 	readEnv,
-	resolveUnderclass,
 	resolveStateDir
 } from './env.js';
 
@@ -18,10 +17,6 @@ describe('readEnv', () => {
 		expect(env.dolt_user).toBe('root');
 		expect(env.dolt_configured).toBe(false);
 		expect(env.agent_actors).toEqual(['agent']);
-		expect(env.dispatch_provider).toBe('none');
-		expect(env.dispatch_provider_error).toBeUndefined();
-		expect(env.tackle_repositories).toEqual({});
-		expect(env.tackle_repositories_error).toBeUndefined();
 	});
 
 	it('reads the Dolt server settings', () => {
@@ -47,48 +42,6 @@ describe('readEnv', () => {
 		});
 
 		expect(JSON.stringify(env)).not.toContain('super-secret-value');
-	});
-
-	it('enables webhook dispatch without exposing the shared secret', () => {
-		const env = readEnv({
-			HOME: '/home/tester',
-			BDX_DISPATCH_PROVIDER: 'webhook',
-			BDX_DISPATCH_WEBHOOK_URL: 'https://runner.example.com/beadsmith',
-			BDX_DISPATCH_WEBHOOK_SECRET: 'runner-secret-value-'.repeat(2)
-		});
-
-		expect(env.dispatch_provider).toBe('webhook');
-		expect(JSON.stringify(env)).not.toContain('runner-secret-value');
-	});
-
-	it('loads Tackle repository maps without treating them as browser input', () => {
-		const env = readEnv({
-			HOME: '/home/tester',
-			BDX_TACKLE_REPOSITORIES: JSON.stringify({
-				d_beads_web: {
-					url: 'https://github.com/example-org/beads-web',
-					ref: 'main',
-					auto_create_pr: true
-				}
-			})
-		});
-
-		expect(env.tackle_repositories.d_beads_web).toEqual({
-			url: 'https://github.com/example-org/beads-web',
-			ref: 'main',
-			auto_create_pr: true
-		});
-		expect(env.tackle_repositories_error).toBeUndefined();
-	});
-
-	it('marks invalid Tackle maps so enqueue can fail closed', () => {
-		const env = readEnv({
-			HOME: '/home/tester',
-			BDX_TACKLE_REPOSITORIES: '{"d_beads_web":{"url":"https://evil.example/repo"}}'
-		});
-
-		expect(env.tackle_repositories).toEqual({});
-		expect(env.tackle_repositories_error).toBe('invalid');
 	});
 
 	it('falls back to the default port when the value is not a positive integer', () => {
@@ -396,73 +349,5 @@ describe('isLoopbackHost', () => {
 		expect(isLoopbackHost('127.0.0.1')).toBe(true);
 		expect(isLoopbackHost('::1')).toBe(true);
 		expect(isLoopbackHost('0.0.0.0')).toBe(false);
-	});
-});
-
-describe('Underclass settings', () => {
-	const token = { BDX_UNDERCLASS_UI_TOKEN_FILE: '/run/secrets/underclass-ui-token' };
-
-	it('is off when neither setting is present', () => {
-		const env = readEnv({ BEADS_DOLT_SERVER_HOST: 'dolt' });
-		expect(env.underclass).toBeUndefined();
-		expect(env.underclass_error).toBeUndefined();
-	});
-
-	it('takes an https origin and the token path', () => {
-		expect(
-			resolveUnderclass({ BDX_UNDERCLASS_URL: 'https://forge.example:8443/', ...token })
-		).toEqual({
-			underclass: {
-				origin: 'https://forge.example:8443',
-				ui_token_file: '/run/secrets/underclass-ui-token'
-			}
-		});
-	});
-
-	it('accepts plain http only on loopback', () => {
-		expect(
-			resolveUnderclass({ BDX_UNDERCLASS_URL: 'http://127.0.0.1:8080', ...token }).underclass
-				?.origin
-		).toBe('http://127.0.0.1:8080');
-		expect(resolveUnderclass({ BDX_UNDERCLASS_URL: 'http://forge.example', ...token })).toEqual({
-			error: 'url_invalid'
-		});
-	});
-
-	it('refuses a path, query or credentials in the URL', () => {
-		for (const url of [
-			'https://forge.example/admin',
-			'https://forge.example/?x=1',
-			'https://user:pw@forge.example'
-		]) {
-			expect(resolveUnderclass({ BDX_UNDERCLASS_URL: url, ...token })).toEqual({
-				error: 'url_invalid'
-			});
-		}
-	});
-
-	it('names the missing half', () => {
-		expect(resolveUnderclass({ BDX_UNDERCLASS_URL: 'https://forge.example' })).toEqual({
-			error: 'token_file_missing'
-		});
-		expect(resolveUnderclass(token)).toEqual({ error: 'url_missing' });
-	});
-});
-
-describe('agent model and effort choices', () => {
-	it('lists the operator choices in order, once each, dropping anything that could be a flag', () => {
-		const env = readEnv({
-			HOME: '/home/tester',
-			BDX_AGENT_MODELS: 'opus, claude-sonnet-5-5[1m],opus,--dangerously-skip-permissions,',
-			BDX_AGENT_EFFORTS: 'medium,high,-x,HIGH'
-		});
-		expect(env.agent_models).toEqual(['opus', 'claude-sonnet-5-5[1m]']);
-		expect(env.agent_efforts).toEqual(['medium', 'high']);
-	});
-
-	it('offers none when unset, so launches take the runner default', () => {
-		const env = readEnv({ HOME: '/home/tester' });
-		expect(env.agent_models).toEqual([]);
-		expect(env.agent_efforts).toEqual([]);
 	});
 });

@@ -61,44 +61,11 @@ export const DOCS: DocEntry[] = [
 		summary: 'Every shortcut. Press ? on any page for the keys it answers.'
 	},
 	{
-		slug: 'agents',
-		path: 'docs/file-tackle-dispatch.md',
-		group: 'Use it',
-		title: 'Agents: File and Tackle',
-		summary:
-			'Sending an issue to an agent: what Beadsmith records, and the signed webhook a runner receives.'
-	},
-	{
-		slug: 'first-mate',
-		path: 'docs/first-mate.md',
-		group: 'Use it',
-		title: 'First Mate',
-		summary:
-			'Chatting with one long-lived agent that runs a crew, and the signed contract its runner implements.'
-	},
-	{
-		slug: 'sand',
-		path: 'docs/sand-e2b.md',
-		group: 'Use it',
-		title: 'Sand (E2B sandboxes)',
-		summary:
-			'Running missions and First Mate chats in hosted E2B sandboxes, with keys kept outside them.'
-	},
-	{
 		slug: 'views',
 		path: 'docs/views.md',
 		group: 'Use it',
-		title: 'Views, surfaces and apps',
-		summary:
-			'Saved views, dashboards and sandboxed apps that admins and First Mate add without a release, and Change this.'
-	},
-	{
-		slug: 'model-pool',
-		path: 'docs/model-pool.md',
-		group: 'Use it',
-		title: 'Model pool',
-		summary:
-			'The console page for the Underclass accounts that serve agent work: states, quota windows and recent requests.'
+		title: 'Saved views',
+		summary: "Saving a project page's filters as a view, its history, and publishing it to members."
 	},
 	{
 		slug: 'agent-access',

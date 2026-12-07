@@ -8,14 +8,6 @@
 import { browser } from '$app/env';
 import { goto } from '$app/navigation';
 import type {
-	AutomationDetailResponse,
-	AutomationOverlap,
-	AutomationPreviewResponse,
-	AutomationRunView,
-	AutomationsResponse,
-	AutomationView
-} from '#lib/automations.js';
-import type {
 	ViewHistoryResponse,
 	ViewResponse,
 	ViewRunResponse,
@@ -24,25 +16,6 @@ import type {
 	ViewSummary
 } from '#lib/views.js';
 import type {
-	AppActionResponse,
-	AppHistoryResponse,
-	AppResponse,
-	AppsResponse,
-	AppSummary,
-	AppToolCallResponse
-} from '#lib/apps.js';
-import type { BridgeActionName } from '#lib/grown.js';
-import type { ChangeRequest } from '#lib/change-request.js';
-import type {
-	SurfaceActionResponse,
-	SurfaceDataResponse,
-	SurfaceHistoryResponse,
-	SurfaceResponse,
-	SurfacesResponse,
-	SurfaceSummary
-} from '#lib/surfaces.js';
-import type {
-	DispatchProviderId,
 	AccountRole,
 	AccountView,
 	AccountsResponse,
@@ -52,20 +25,10 @@ import type {
 	BackupConfigView,
 	BackupSettingsUpdate,
 	BackupsResponse,
-	ConsoleProjectRow,
 	ConsoleSnapshot,
-	DispatchProjectAllow,
-	DiscussIntent,
-	DispatchRequest,
-	DispatchTurnsResponse,
-	LoopIterationsResponse,
 	DoltFailureKind,
 	IssueDetailResponse,
 	IssueListResponse,
-	Mission,
-	ModelPoolAction,
-	ModelPoolActionResponse,
-	ModelPoolResponse,
 	Project,
 	ReadyListResponse,
 	StatusSnapshot,
@@ -73,19 +36,6 @@ import type {
 } from '#lib/types.js';
 
 import type { Todo, TodoComment, TodoStatus } from '#lib/server/todos/store.js';
-import type { RouteIssue } from '#lib/todos/route-state.js';
-import type { AgentChoice } from '#lib/client/agent-choice.js';
-import type { LoopLaunch } from '#lib/client/loop.js';
-import type { AutomationEdit, AutomationLoopLaunch } from '#lib/client/automations.js';
-import type {
-	MateChat,
-	MateChatDetail,
-	MateCrewCall,
-	MateCrewCallDetail,
-	MateRunnerId,
-	MateSendResult,
-	MateStatus
-} from '#lib/mate.js';
 
 const BASE_URL = '/api';
 
@@ -231,19 +181,6 @@ export interface IssueFilters {
 	include_closed?: boolean;
 }
 
-/** Fields every agent launch carries (the picked runner); see agent-runner.svelte.ts. */
-let launch_field: () => { provider?: DispatchProviderId } = () => ({});
-
-/**
- * Let the runner picker add its choice to launch bodies. Kept as a hook so
- * this module does not depend on runes state.
- *
- * @param source - Returns the fields to add.
- */
-export function setLaunchFieldSource(source: () => { provider?: DispatchProviderId }) {
-	launch_field = source;
-}
-
 export const api = {
 	/** Health snapshot driving the top-right status cluster. */
 	status(init?: RequestInitLike) {
@@ -253,52 +190,6 @@ export const api = {
 	/** Operator console: catalog coverage and redacted health. */
 	console(init?: RequestInitLike) {
 		return request<ConsoleSnapshot>('GET', '/console', init);
-	},
-
-	/** Persist a console-edited Tackle map for one discovered project. */
-	putTackleMap(
-		project_id: string,
-		body: { url: string; ref?: string; auto_create_pr?: boolean },
-		init?: RequestInitLike
-	) {
-		return request<{ project_id: string; tackle: ConsoleProjectRow['tackle'] }>(
-			'PUT',
-			`/console/projects/${encodeURIComponent(project_id)}/tackle-map`,
-			{ ...init, body }
-		);
-	},
-
-	/** Persist a console-edited File checkout for one discovered project. */
-	putFileMap(project_id: string, body: { url: string; ref?: string }, init?: RequestInitLike) {
-		return request<{ project_id: string; file: ConsoleProjectRow['file'] }>(
-			'PUT',
-			`/console/projects/${encodeURIComponent(project_id)}/file-map`,
-			{ ...init, body }
-		);
-	},
-
-	/** Arm or disarm File/Tackle globally. Provider configuration is unchanged. */
-	setDispatchArmed(armed: boolean, init?: RequestInitLike) {
-		return request<{ armed: boolean }>('PUT', '/console/dispatch', { ...init, body: { armed } });
-	},
-
-	/** The Underclass model pool, or `{configured: false}` when it is off (ADR-0022). */
-	modelPool(init?: RequestInitLike) {
-		return request<ModelPoolResponse>('GET', '/console/model-pool', init);
-	},
-
-	/** Refresh, enable, disable or reset one pooled account; a refusal resolves, not throws. */
-	modelPoolAction(
-		account_id: string,
-		action: ModelPoolAction,
-		force = false,
-		init?: RequestInitLike
-	) {
-		return request<ModelPoolActionResponse>(
-			'POST',
-			`/console/model-pool/accounts/${encodeURIComponent(account_id)}/${action}`,
-			{ ...init, body: force ? { force: true } : {} }
-		);
 	},
 
 	/** Backup settings (no secrets), recent runs, and run state. */
@@ -360,33 +251,6 @@ export const api = {
 		return request<void>('DELETE', `/console/accounts/users/${encodeURIComponent(user_id)}`, init);
 	},
 
-	/** Persist per-project File vs Tackle allow. Extra keys fail closed. */
-	putDispatchAllow(project_id: string, allow: DispatchProjectAllow, init?: RequestInitLike) {
-		return request<{ project_id: string; allow: DispatchProjectAllow }>(
-			'PUT',
-			`/console/projects/${encodeURIComponent(project_id)}/allow`,
-			{ ...init, body: allow }
-		);
-	},
-
-	/** Clear a console-edited Tackle map (env/file maps are unchanged). */
-	deleteTackleMap(project_id: string, init?: RequestInitLike) {
-		return request<{ project_id: string; tackle: ConsoleProjectRow['tackle'] }>(
-			'DELETE',
-			`/console/projects/${encodeURIComponent(project_id)}/tackle-map`,
-			init
-		);
-	},
-
-	/** Clear a console-edited File checkout (Tackle maps are unchanged). */
-	deleteFileMap(project_id: string, init?: RequestInitLike) {
-		return request<{ project_id: string; file: ConsoleProjectRow['file'] }>(
-			'DELETE',
-			`/console/projects/${encodeURIComponent(project_id)}/file-map`,
-			init
-		);
-	},
-
 	/** All known projects with their reconciliation state. */
 	projects(init?: RequestInitLike) {
 		return request<{ projects: Project[] }>('GET', '/projects', init);
@@ -397,19 +261,6 @@ export const api = {
 		return request<{ projects: Project[] }>('POST', '/projects/refresh', {
 			...init,
 			body: {}
-		});
-	},
-
-	/** The project "Change this" files into; null until an admin picks one. */
-	changeThisProject(init?: RequestInitLike) {
-		return request<{ project_id: string | null }>('GET', '/settings/change-this', init);
-	},
-
-	/** Choose (or, with null, forget) the project "Change this" files into. Admin only. */
-	setChangeThisProject(project_id: string | null, init?: RequestInitLike) {
-		return request<{ project_id: string | null }>('PUT', '/settings/change-this', {
-			...init,
-			body: { project_id }
 		});
 	},
 
@@ -461,250 +312,6 @@ export const api = {
 	/** Cross-project Ready deck: unblocked open issues, priority-sorted. */
 	ready(limit = 100, init?: RequestInitLike) {
 		return request<ReadyListResponse>('GET', '/ready', { ...init, query: { limit } });
-	},
-
-	/** Launch an agent to file a Beads issue. */
-	fileIssue(
-		project_id: string,
-		body: {
-			idempotency_key: string;
-			notes: string;
-			title?: string;
-			issue_type?: string;
-			priority?: number;
-			labels?: string[];
-			status?: string;
-			/** "Change this" page context (ADR-0025 rule 10). */
-			change_request?: ChangeRequest;
-		} & AgentChoice,
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch`,
-			{ ...init, body: { operation: 'file', ...launch_field(), ...body } }
-		);
-	},
-
-	/** Launch an agent to claim and implement a Beads issue. */
-	tackleIssue(
-		project_id: string,
-		body: {
-			idempotency_key: string;
-			issue_id: string;
-			destination_status?: 'open' | 'in_progress' | 'blocked' | 'deferred' | 'closed';
-		} & AgentChoice,
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch`,
-			{ ...init, body: { operation: 'tackle', ...launch_field(), ...body } }
-		);
-	},
-
-	/** Launch an agent to add a Beads comment. */
-	commentIssue(
-		project_id: string,
-		body: { idempotency_key: string; issue_id: string; text: string },
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch`,
-			{ ...init, body: { operation: 'comment', ...launch_field(), ...body } }
-		);
-	},
-
-	/** Ask an agent to discuss, elaborate, or close an issue. */
-	discussIssue(
-		project_id: string,
-		body: {
-			idempotency_key: string;
-			issue_id: string;
-			intent: DiscussIntent;
-			message?: string;
-		} & AgentChoice,
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch`,
-			{ ...init, body: { operation: 'discuss', ...launch_field(), ...body } }
-		);
-	},
-
-	/** Start a ralph loop (ADR-0019) on the project's plan or on one bead. */
-	launchLoop(
-		project_id: string,
-		body: { idempotency_key: string } & LoopLaunch & AgentChoice,
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch`,
-			{ ...init, body: { operation: 'loop', ...launch_field(), ...body } }
-		);
-	},
-
-	/** One mission's conversation: operator messages and finished runs' replies. */
-	dispatchTurns(project_id: string, request_id: string, init?: RequestInitLike) {
-		return request<DispatchTurnsResponse>(
-			'GET',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/turns`,
-			init
-		);
-	},
-
-	/** A loop mission's finished iterations, oldest first; empty for other missions. */
-	dispatchIterations(project_id: string, request_id: string, init?: RequestInitLike) {
-		return request<LoopIterationsResponse>(
-			'GET',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/iterations`,
-			init
-		);
-	},
-
-	dispatch(project_id: string, request_id: string, init?: RequestInitLike) {
-		return request<{ request: DispatchRequest }>(
-			'GET',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}`,
-			init
-		);
-	},
-
-	/** Cancel the active agent run for a File/Tackle mission. */
-	cancelDispatch(project_id: string, request_id: string, init?: RequestInitLike) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/cancel`,
-			init
-		);
-	},
-
-	/** Queue a note for a working loop's next iteration (ADR-0019). */
-	steerDispatch(
-		project_id: string,
-		request_id: string,
-		body: { text: string },
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/steer`,
-			{ ...init, body }
-		);
-	},
-
-	/** Let a working loop finish its current iteration, then stop it. */
-	stopDispatchAfterIteration(project_id: string, request_id: string, init?: RequestInitLike) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/stop-after-iteration`,
-			init
-		);
-	},
-
-	/** Start a new run of an ended loop on the same mission, optionally with a new iteration limit. */
-	restartDispatch(
-		project_id: string,
-		request_id: string,
-		body: { max_iterations?: number },
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/restart`,
-			{ ...init, body }
-		);
-	},
-
-	/** Send a size-capped follow-up on the same agent. */
-	followUpDispatch(
-		project_id: string,
-		request_id: string,
-		body: { text: string },
-		init?: RequestInitLike
-	) {
-		return request<{ request: DispatchRequest }>(
-			'POST',
-			`/projects/${encodeURIComponent(project_id)}/dispatch/${encodeURIComponent(request_id)}/follow-up`,
-			{ ...init, body }
-		);
-	},
-
-	/** Cross-project File/Tackle fleet, optionally scoped to one issue. */
-	/** Automations (ADR-0019 rule 7), all or one project's. */
-	automations(filters: { project?: string } = {}, init?: RequestInitLike) {
-		return request<AutomationsResponse>('GET', '/automations', {
-			...init,
-			query: { project: filters.project }
-		});
-	},
-
-	automation(id: string, init?: RequestInitLike) {
-		return request<AutomationDetailResponse>('GET', `/automations/${encodeURIComponent(id)}`, init);
-	},
-
-	/** The next fire times of a schedule, or a `bad_request` saying why it would be refused. */
-	previewAutomation(cron: string, time_zone: string, init?: RequestInitLike) {
-		return request<AutomationPreviewResponse>('GET', '/automations/preview', {
-			...init,
-			query: { cron, time_zone }
-		});
-	},
-
-	/** Schedule a loop on the viewer's behalf; it launches on the picked runner. */
-	createAutomation(
-		body: {
-			project_id: string;
-			name: string;
-			cron: string;
-			time_zone: string;
-			overlap: AutomationOverlap;
-			launch: AutomationLoopLaunch;
-		},
-		init?: RequestInitLike
-	) {
-		return request<{ automation: AutomationView }>('POST', '/automations', {
-			...init,
-			body: { ...launch_field(), ...body }
-		});
-	},
-
-	/**
-	 * Edit its name, schedule and overlap, and a loop's agent CLI and
-	 * iteration limit (absent `harness` means ralph's default). The project,
-	 * what it runs, the runner and the model and effort stay as saved.
-	 */
-	updateAutomation(id: string, body: AutomationEdit, init?: RequestInitLike) {
-		return request<{ automation: AutomationView }>(
-			'PATCH',
-			`/automations/${encodeURIComponent(id)}`,
-			{ ...init, body }
-		);
-	},
-
-	/** Pause (`false`) or resume (`true`) the schedule. */
-	setAutomationEnabled(id: string, enabled: boolean, init?: RequestInitLike) {
-		return request<{ automation: AutomationView }>(
-			'PATCH',
-			`/automations/${encodeURIComponent(id)}`,
-			{ ...init, body: { enabled } }
-		);
-	},
-
-	/** Fire it once now; the run says whether it launched a mission. */
-	runAutomation(id: string, init?: RequestInitLike) {
-		return request<{ run: AutomationRunView }>(
-			'POST',
-			`/automations/${encodeURIComponent(id)}/run`,
-			init
-		);
-	},
-
-	deleteAutomation(id: string, init?: RequestInitLike) {
-		return request<void>('DELETE', `/automations/${encodeURIComponent(id)}`, init);
 	},
 
 	/** Saved views (ADR-0025): the viewer's own and every published one. */
@@ -771,170 +378,6 @@ export const api = {
 		return request<void>('DELETE', `/views/${encodeURIComponent(slug)}`, init);
 	},
 
-	/** Catalog surfaces (ADR-0025 rule 2): the viewer's own and every published one. */
-	surfaces(init?: RequestInitLike) {
-		return request<SurfacesResponse>('GET', '/surfaces', init);
-	},
-
-	surface(slug: string, init?: RequestInitLike) {
-		return request<SurfaceResponse>('GET', `/surfaces/${encodeURIComponent(slug)}`, init);
-	},
-
-	/**
-	 * Resolve the bindings of the revision this viewer sees, as the viewer.
-	 * One failed binding is an error value beside the others.
-	 */
-	surfaceData(slug: string, init?: RequestInitLike) {
-		return request<SurfaceDataResponse>('GET', `/surfaces/${encodeURIComponent(slug)}/data`, init);
-	},
-
-	/**
-	 * Run a button's action as the viewer, after the host confirmation.
-	 * `revision` is the one on screen (a surface revised since is refused);
-	 * `key` is one per confirmation, so a retry replays rather than repeats.
-	 */
-	runSurfaceAction(
-		slug: string,
-		action: string,
-		body: { revision: number; key: string },
-		init?: RequestInitLike
-	) {
-		return request<SurfaceActionResponse>(
-			'POST',
-			`/surfaces/${encodeURIComponent(slug)}/actions/${encodeURIComponent(action)}`,
-			{ ...init, body }
-		);
-	},
-
-	surfaceHistory(slug: string, init?: RequestInitLike) {
-		return request<SurfaceHistoryResponse>(
-			'GET',
-			`/surfaces/${encodeURIComponent(slug)}/history`,
-			init
-		);
-	},
-
-	/** A new revision copying revision `number` forward. Owner only. */
-	revertSurface(slug: string, number: number, init?: RequestInitLike) {
-		return request<SurfaceResponse>('POST', `/surfaces/${encodeURIComponent(slug)}/revert`, {
-			...init,
-			body: { number }
-		});
-	},
-
-	/** Show revision `number` (default the latest) to members. Owner only. */
-	publishSurface(slug: string, number?: number, init?: RequestInitLike) {
-		return request<SurfaceResponse>('PUT', `/surfaces/${encodeURIComponent(slug)}/publish`, {
-			...init,
-			body: number === undefined ? {} : { number }
-		});
-	},
-
-	/** Hide it from members; `null` when it was another admin's surface. Any admin. */
-	unpublishSurface(slug: string, init?: RequestInitLike) {
-		return request<{ surface: SurfaceSummary | null }>(
-			'DELETE',
-			`/surfaces/${encodeURIComponent(slug)}/publish`,
-			init
-		);
-	},
-
-	deleteSurface(slug: string, init?: RequestInitLike) {
-		return request<void>('DELETE', `/surfaces/${encodeURIComponent(slug)}`, init);
-	},
-
-	/** Sandboxed apps (ADR-0025 rule 3): the viewer's own and every published one. */
-	apps(init?: RequestInitLike) {
-		return request<AppsResponse>('GET', '/apps', init);
-	},
-
-	app(slug: string, init?: RequestInitLike) {
-		return request<AppResponse>('GET', `/apps/${encodeURIComponent(slug)}`, init);
-	},
-
-	/**
-	 * Forward an app's `tools/call` for an allowlisted read, run as the
-	 * viewer. A tool's refusal is `result.ok === false`, not a thrown error.
-	 */
-	callAppTool(
-		slug: string,
-		body: { name: string; arguments: Record<string, unknown> },
-		init?: RequestInitLike
-	) {
-		return request<AppToolCallResponse>('POST', `/apps/${encodeURIComponent(slug)}/call`, {
-			...init,
-			body
-		});
-	},
-
-	/**
-	 * Run an action an app asked for, after the host confirmation, as the
-	 * viewer. `body` is what the confirmation showed, with the revision on
-	 * screen and one key per confirmation. Admin only.
-	 */
-	runAppAction(
-		slug: string,
-		body: {
-			name: BridgeActionName;
-			arguments: Record<string, unknown>;
-			revision: number;
-			key: string;
-		},
-		init?: RequestInitLike
-	) {
-		return request<AppActionResponse>('POST', `/apps/${encodeURIComponent(slug)}/actions`, {
-			...init,
-			body
-		});
-	},
-
-	appHistory(slug: string, init?: RequestInitLike) {
-		return request<AppHistoryResponse>('GET', `/apps/${encodeURIComponent(slug)}/history`, init);
-	},
-
-	/** A new revision copying revision `number` forward. Owner only. */
-	revertApp(slug: string, number: number, init?: RequestInitLike) {
-		return request<AppResponse>('POST', `/apps/${encodeURIComponent(slug)}/revert`, {
-			...init,
-			body: { number }
-		});
-	},
-
-	/** Show revision `number` (default the latest) to members. Owner only. */
-	publishApp(slug: string, number?: number, init?: RequestInitLike) {
-		return request<AppResponse>('PUT', `/apps/${encodeURIComponent(slug)}/publish`, {
-			...init,
-			body: number === undefined ? {} : { number }
-		});
-	},
-
-	/** Hide it from members; `null` when it was another admin's app. Any admin. */
-	unpublishApp(slug: string, init?: RequestInitLike) {
-		return request<{ app: AppSummary | null }>(
-			'DELETE',
-			`/apps/${encodeURIComponent(slug)}/publish`,
-			init
-		);
-	},
-
-	deleteApp(slug: string, init?: RequestInitLike) {
-		return request<void>('DELETE', `/apps/${encodeURIComponent(slug)}`, init);
-	},
-
-	missions(
-		filters: { project_id?: string; issue_id?: string; limit?: number } = {},
-		init?: RequestInitLike
-	) {
-		return request<{ missions: Mission[] }>('GET', '/missions', {
-			...init,
-			query: {
-				project_id: filters.project_id,
-				issue_id: filters.issue_id,
-				limit: filters.limit
-			}
-		});
-	},
-
 	/** Admin todo list. */
 	todos(
 		filters: { status?: TodoStatus | 'all'; tag?: string; q?: string; limit?: number } = {},
@@ -999,108 +442,11 @@ export const api = {
 		);
 	},
 
-	/** Route a todo into a project through File dispatch. */
-	routeTodo(id: string, body: { project_id: string; notes?: string }, init?: RequestInitLike) {
-		return request<{ todo: Todo; request: DispatchRequest }>(
-			'POST',
-			`/todos/${encodeURIComponent(id)}/route`,
-			{ ...init, body }
-		);
-	},
-
-	/** The routed todo with its dispatch refreshed; `request` is null when unrouted. */
-	todoRoute(id: string, init?: RequestInitLike) {
-		return request<{ todo: Todo; request: DispatchRequest | null; issue: RouteIssue | null }>(
-			'GET',
-			`/todos/${encodeURIComponent(id)}/route`,
-			init
-		);
-	},
-
 	addTodoComment(id: string, text: string, init?: RequestInitLike) {
 		return request<{ comment: TodoComment }>('POST', `/todos/${encodeURIComponent(id)}/comments`, {
 			...init,
 			body: { text }
 		});
-	},
-
-	/** Whether First Mate answers this viewer (docs/first-mate.md). */
-	mateStatus(init?: RequestInitLike) {
-		return request<MateStatus>('GET', '/mate/status', init);
-	},
-
-	mateChats(init?: RequestInitLike) {
-		return request<{ chats: MateChat[] }>('GET', '/mate/chats', init);
-	},
-
-	createMateChat(
-		body: { title?: string; scope: string | null; runner?: MateRunnerId } & AgentChoice,
-		init?: RequestInitLike
-	) {
-		return request<{ chat: MateChat }>('POST', '/mate/chats', { ...init, body });
-	},
-
-	mateChat(id: string, init?: RequestInitLike) {
-		return request<MateChatDetail>('GET', `/mate/chats/${encodeURIComponent(id)}`, init);
-	},
-
-	updateMateChat(
-		id: string,
-		body: { title?: string; scope?: string | null },
-		init?: RequestInitLike
-	) {
-		return request<{ chat: MateChat }>('PATCH', `/mate/chats/${encodeURIComponent(id)}`, {
-			...init,
-			body
-		});
-	},
-
-	/** Missions this chat's crew tools launched, newest first. */
-	mateChatMissions(id: string, init?: RequestInitLike) {
-		return request<{ missions: Mission[] }>(
-			'GET',
-			`/mate/chats/${encodeURIComponent(id)}/missions`,
-			init
-		);
-	},
-
-	/** The chat's crew tool calls, without their bodies (ADR-0020). */
-	mateCrewCalls(id: string, init?: RequestInitLike) {
-		return request<{ calls: MateCrewCall[] }>(
-			'GET',
-			`/mate/chats/${encodeURIComponent(id)}/crew-calls`,
-			init
-		);
-	},
-
-	/** One crew tool call with its arguments and result. */
-	mateCrewCall(id: string, call_id: string, init?: RequestInitLike) {
-		return request<{ call: MateCrewCallDetail }>(
-			'GET',
-			`/mate/chats/${encodeURIComponent(id)}/crew-calls/${encodeURIComponent(call_id)}`,
-			init
-		);
-	},
-
-	deleteMateChat(id: string, init?: RequestInitLike) {
-		return request<{ deleted: true }>('DELETE', `/mate/chats/${encodeURIComponent(id)}`, init);
-	},
-
-	/** `message_id` is generated once per message and reused on a retry. */
-	sendMateMessage(id: string, body: { text: string; message_id: string }, init?: RequestInitLike) {
-		return request<MateSendResult>('POST', `/mate/chats/${encodeURIComponent(id)}/messages`, {
-			...init,
-			body
-		});
-	},
-
-	/** Stop the agent's current turn; the session keeps running. */
-	interruptMate(id: string, init?: RequestInitLike) {
-		return request<{ interrupted: true }>(
-			'POST',
-			`/mate/chats/${encodeURIComponent(id)}/interrupt`,
-			init
-		);
 	},
 
 	deleteTodoComment(id: string, comment_id: string, init?: RequestInitLike) {

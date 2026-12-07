@@ -1,7 +1,7 @@
 /**
  * Admin todo list in `state.db` (ADR-0004). Application-owned
- * rows, not Beads issues: a routed todo keeps only the project id, dispatch
- * request id and, once the agent reports it, the issue id. Urgency is derived
+ * rows, not Beads issues. Todos routed into Beads before v2 keep the project
+ * id, dispatch request id and issue id they were routed with. Urgency is derived
  * (`#lib/todos/urgency.ts`) and never stored.
  */
 import type { Client } from '@libsql/client';
@@ -82,18 +82,6 @@ export interface TodoStore {
 	/** Undefined when the todo does not exist. */
 	update(id: string, patch: UpdateTodoInput): Promise<Todo | undefined>;
 	listComments(todo_id: string): Promise<TodoComment[]>;
-	/**
-	 * Record the bead a routed dispatch created, durably per dispatch, and set
-	 * `routed_issue_id` where it is still empty; false when no todo is stamped
-	 * with that dispatch yet (routing picks the id up when it stamps one).
-	 */
-	linkRoutedIssue(dispatch_id: string, issue_id: string): Promise<boolean>;
-	/**
-	 * Stamp a todo with the dispatch that routes it. One statement, so a bead id
-	 * the runner already reported for that dispatch is carried over atomically.
-	 * Undefined when the todo does not exist.
-	 */
-	stampRoute(todo_id: string, project_id: string, dispatch_id: string): Promise<Todo | undefined>;
 	/** Undefined when the todo does not exist. */
 	addComment(
 		todo_id: string,
@@ -129,14 +117,7 @@ export const TODO_SCHEMA_SQL: string[] = [
 		text TEXT NOT NULL,
 		created_at TEXT NOT NULL
 	)`,
-	'CREATE INDEX IF NOT EXISTS todo_comments_todo ON todo_comments (todo_id, created_at)',
-	// Bead ids runners reported per routing dispatch, kept apart from `todos` so a
-	// report that lands before the todo is stamped with its dispatch is not lost.
-	`CREATE TABLE IF NOT EXISTS todo_route_issues (
-		dispatch_id TEXT PRIMARY KEY,
-		issue_id TEXT NOT NULL,
-		reported_at TEXT NOT NULL
-	)`
+	'CREATE INDEX IF NOT EXISTS todo_comments_todo ON todo_comments (todo_id, created_at)'
 ];
 
 const TODO_COLUMNS = `id, title, body, priority, due_at, tags, status, completed_at, sort_key,
@@ -310,33 +291,6 @@ export function createTodoStore(client: Client, now: () => Date = () => new Date
 				args
 			});
 			return result.rowsAffected === 0 ? undefined : get(id);
-		},
-
-		async stampRoute(todo_id, project_id, dispatch_id) {
-			const result = await client.execute({
-				sql: `UPDATE todos SET routed_project_id = ?, routed_dispatch_id = ?,
-					routed_issue_id = (SELECT issue_id FROM todo_route_issues WHERE dispatch_id = ?),
-					updated_at = ?
-					WHERE id = ?`,
-				args: [project_id, dispatch_id, dispatch_id, now().toISOString(), todo_id]
-			});
-			return result.rowsAffected === 0 ? undefined : get(todo_id);
-		},
-
-		async linkRoutedIssue(dispatch_id, issue_id) {
-			const stamp = now().toISOString();
-			// The first report wins, as on the todo row.
-			await client.execute({
-				sql: `INSERT INTO todo_route_issues (dispatch_id, issue_id, reported_at) VALUES (?, ?, ?)
-					ON CONFLICT (dispatch_id) DO NOTHING`,
-				args: [dispatch_id, issue_id, stamp]
-			});
-			const result = await client.execute({
-				sql: `UPDATE todos SET routed_issue_id = ?, updated_at = ?
-					WHERE routed_dispatch_id = ? AND routed_issue_id IS NULL`,
-				args: [issue_id, stamp, dispatch_id]
-			});
-			return result.rowsAffected > 0;
 		},
 
 		async listComments(todo_id) {

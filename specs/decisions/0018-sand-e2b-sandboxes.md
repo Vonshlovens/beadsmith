@@ -4,7 +4,10 @@ Date: 2026-11-06
 
 ## Status
 
-accepted. Amends [0006](./0006-durable-agent-dispatch.md) (several dispatch
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Amends [0006](./0006-durable-agent-dispatch.md) (several dispatch
 providers at once; a launch may name one) and implements part of
 [0015](./0015-scoped-agent-sandboxes.md) on a hosted provider. Leaves
 [0016](./0016-first-mate-worker-runtime.md) in place as the self-hosted

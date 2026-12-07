@@ -13,9 +13,9 @@ for why this lives in a public repository.
 
 | Key          | Private key lives                                                        | Decrypts                                         |
 | ------------ | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| `admin`      | the operator's password manager and `~/.config/sops/age/keys.txt`        | `beads.yaml`, `fleet-addresses.yaml`, `beads-backup.yaml`, `forge.yaml` |
+| `admin`      | the operator's password manager and `~/.config/sops/age/keys.txt`        | `beads.yaml`, `fleet-addresses.yaml`, `beads-backup.yaml` |
 | `host_beads` | `/var/lib/sops-nix/key.txt` on host `beads` (placed at install), and the password manager | the same three files                             |
-| `host_forge` | `/var/lib/sops-nix/key.txt` on host `forge`, and the password manager    | `forge.yaml` only |
+| `host_forge` | `/var/lib/sops-nix/key.txt` on host `forge`, and the password manager    | nothing yet; kept for host forge's future secrets |
 | `vm_test`    | [`vm-test.agekey`](vm-test.agekey), committed on purpose                 | `vm-test.yaml` only                              |
 
 If a private key leaks, every value it can decrypt, in every past revision,
@@ -39,41 +39,13 @@ systemd credentials, never by reading `/run/secrets` itself.
 | `tailscale-auth-key`                  | One-time, pre-approved, `tag:beads-sql`; only used at first login    | `fill-secrets.sh tailscale` before a reinstall ([install.md](../../docs/operations/install.md)) |
 | `beads-web-better-auth-secret`        | Signs Beadsmith sessions                                             | New value signs everyone out; `fill-secrets.sh generate` only fills placeholders           |
 | `beads-web-master-key`                | Encrypts credentials Beadsmith stores (backup bucket keys)           | A new key makes stored credentials unreadable: re-enter them after rotating               |
-| `beads-web-mate-runner-secret`        | Signs First Mate requests to the runner                             | Rotate together with `mate-runner-secret` in `forge.yaml`; restart both services          |
-| `beads-web-mate-runner-url`           | Runner HTTPS origin, with no path prefix                            | Update when the runner origin changes; restart Beadsmith                                 |
 | `beads-web-cf-access-issuer`, `-audience`, `-allowed-emails` | Cloudflare Access settings for Beadsmith    | Change in Cloudflare, then here                                                            |
-| `beads-web-e2b-api-key`               | Sand: E2B team API key ([docs/sand-e2b.md](../../docs/sand-e2b.md))  | New key in E2B's dashboard, then here; restart Beadsmith                                  |
-| `beads-web-e2b-claude-oauth-token`    | Sand: Claude subscription token (`claude setup-token`)               | New token, then here; E2B's egress injects it, sandboxes never hold it                    |
-| `beads-web-e2b-dolt-accounts`         | Sand: JSON of per-project `sbx_<database>` Dolt accounts            | `ALTER USER` as root, then here; one account per database, never `*.*`                    |
-| `beads-web-e2b-tailscale-oauth-client-id`, `-secret` | Sand: Tailscale OAuth client that mints per-run keys | Revoke and recreate in Tailscale admin (Auth Keys: write, `tag:beads-sandbox`)            |
-| `beads-web-e2b-github-app-id`, `-key` | Sand: GitHub App for per-run, one-repository tokens                 | Generate a new private key on the App, then here; delete the old key                      |
-
-Planned, for the console's model pool
-([ADR-0022](../../specs/decisions/0022-underclass-model-gateway.md)); add
-them before host beads' configuration names them:
-
-| Key                             | What                                                                  | Rotate                                                        |
-| ------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `beads-web-underclass-url`      | `BDX_UNDERCLASS_URL`: forge's tailnet HTTPS origin for Underclass, port 10000 | Update when forge's tailnet name changes; restart Beadsmith  |
-| `beads-web-underclass-ui-token` | Underclass's UI token, the same value as `underclass-ui-token` in `forge.yaml` | Rotate on forge first, then here; restart both services      |
 
 The `beads_bd_writer` password is deliberately not here: it lives only on the
 operator's machines and in their password manager
 ([ADR-0013](../../specs/decisions/0013-owner-account-and-global-readers.md)).
 To rotate it, change it in Dolt as root, then in each machine's
 `~/.config/beads/credentials` and keychain.
-
-## `forge.yaml`
-
-Decrypted on host forge by its own age key at `/var/lib/sops-nix/key.txt`
-([`runtime.nix`](../hosts/forge/runtime.nix)); services get the values as
-systemd credentials. Operations: [host-forge.md](../../docs/operations/host-forge.md).
-
-| Key                    | What                                                                                     | Rotate                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `underclass-proxy-key` | Underclass's proxy key; only the guest's model filter sends it                           | New value, restart `underclass` and `mate-model-proxy`                      |
-| `underclass-ui-token`  | Underclass's UI and admin API token; Beadsmith's console holds a copy                    | New value, restart `underclass`; then update `beads-web-underclass-ui-token` |
-| `mate-runner-secret`   | Signs First Mate requests to the runner                                                  | Together with `beads-web-mate-runner-secret` in `beads.yaml`                |
 
 ## `fleet-addresses.yaml`
 

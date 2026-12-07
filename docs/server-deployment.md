@@ -17,9 +17,12 @@ same machine as, or over a private path to, an existing Dolt sql-server. It read
 a secure control-plane surface, and has no local Beads workspace, CLI, desktop
 credential-helper, or dotenv-loader dependency.
 
-The service is not a lifecycle writer. A future lifecycle request must cross a
-durable dispatch boundary to a separately deployed agent-worker. This keeps the
-public/control-plane process from inheriting agent or Beads execution authority.
+The service is not a lifecycle writer and runs no agents. Agents change Beads
+with `bd` in their own environment; planned agent providers will start their
+threads through the provider's API
+([ADR-0026](../specs/decisions/0026-v2-control-plane-without-in-app-ai.md)).
+This keeps the public/control-plane process from inheriting agent or Beads
+execution authority.
 
 ## Topology
 
@@ -32,13 +35,10 @@ Tunnel or reverse proxy (optionally Cloudflare Access)
   |
   v
 Beadsmith remote SQL control plane
-  |                         \
-  | read-only SQL             \ durable, authorized dispatch requests
-  v                             v
-Dolt server                  separate agent-worker
-                                  |
-                                  v
-                          worker-owned Beads lifecycle tooling
+  |
+  | read-only SQL
+  v
+Dolt server  <-- bd, run by agents and people in their own environments
 ```
 
 Agent reads are specified in [agent-access.md](./agent-access.md): today one
@@ -143,13 +143,12 @@ dispatch by widening the web process's permissions.
 
 Inventory and protect the actual values for:
 
-| Concern           | Required configuration                                                                  | Owner                          |
-| ----------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
-| Dolt connectivity | host, port, user, protected `BEADS_DOLT_PASSWORD_FILE`                                  | server operator                |
-| Web runtime       | state path (holds `auth-secret`), accepted hosts, public origin                         | server operator                |
-| Edge              | tunnel credential, public hostname, Access audience                                     | Cloudflare administrator       |
-| Public policy     | catalog entries, memberships, roles                                                     | instance/project administrator |
-| Worker dispatch   | Webhook runner URL and shared secret (`BDX_DISPATCH_WEBHOOK_SECRET_FILE`) on the server | server operator                |
+| Concern           | Required configuration                                          | Owner                          |
+| ----------------- | --------------------------------------------------------------- | ------------------------------ |
+| Dolt connectivity | host, port, user, protected `BEADS_DOLT_PASSWORD_FILE`          | server operator                |
+| Web runtime       | state path (holds `auth-secret`), accepted hosts, public origin | server operator                |
+| Edge              | tunnel credential, public hostname, Access audience             | Cloudflare administrator       |
+| Public policy     | catalog entries, memberships, roles                             | instance/project administrator |
 
 Secrets must be supplied by a service manager or approved secret manager. They
 must not be committed, baked into an image, placed in Compose literals, logged,
@@ -213,7 +212,7 @@ shortcut around the worker boundary.
 ## Public access gates
 
 Every account sees every project the SQL reader can see; members read, admins
-also manage the console and launch agents. Before inviting anyone who should
+also manage the console and keep the todo list. Before inviting anyone who should
 not see every project, the catalog and membership model in
 [public-access.md](./public-access.md) has to exist. Trusted-HTTPS-origin
 handling has code and automated tests (see "Trusted public origin behind the

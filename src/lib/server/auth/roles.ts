@@ -1,6 +1,6 @@
 /**
  * Roles and permissions (ADR-0011). Two roles today: `admin` runs the console
- * and launches agents; `member` reads. Permissions are Better Auth access
+ * and keeps the todo list; `member` reads. Permissions are Better Auth access
  * control statements so per-project membership and MCP
  * clients can add resources and roles without changing the
  * request gate, which asks for a permission rather than a role name.
@@ -15,12 +15,12 @@ export const DEFAULT_ROLE: AccountRole = 'member';
 /**
  * `user` / `session` are the admin plugin's own statements (account
  * management). `console` covers every `/console` and `/api/console` route,
- * backups included; `dispatch` covers File/Tackle/comment launches.
+ * backups included. Launching agents through a provider would add its own
+ * statement here (for example `agent: ['launch']`).
  */
 export const statements = {
 	...defaultStatements,
-	console: ['manage'],
-	dispatch: ['launch']
+	console: ['manage']
 } as const;
 
 export const access_control = createAccessControl(statements);
@@ -28,10 +28,9 @@ export const access_control = createAccessControl(statements);
 export const roles = {
 	admin: access_control.newRole({
 		...adminAc.statements,
-		console: ['manage'],
-		dispatch: ['launch']
+		console: ['manage']
 	}),
-	member: access_control.newRole({ user: [], session: [], console: [], dispatch: [] })
+	member: access_control.newRole({ user: [], session: [], console: [] })
 };
 
 export type Permission = { [K in keyof typeof statements]?: (typeof statements)[K][number][] };
@@ -61,24 +60,10 @@ export function roleCan(role: AccountRole | undefined, permission: Permission): 
 	return roles[role].authorize(permission).success;
 }
 
-/**
- * Admin-only for every method, reads included: the todo list is private to
- * admins, and First Mate chats drive an agent that can change Beads across
- * projects (`/api/mate/status` stays readable so members see why).
- */
-const ADMIN_PREFIXES = ['/console', '/api/console', '/api/todos', '/api/mate/chats'];
-const DISPATCH_PATTERN = /^\/api\/projects\/[^/]+\/dispatch(?:\/|$)/;
-/** An automation launches missions on its creator's behalf (ADR-0019 rule 7). */
-const AUTOMATIONS_PREFIX = '/api/automations';
+/** Admin-only for every method, reads included: the todo list is private to admins. */
+const ADMIN_PREFIXES = ['/console', '/api/console', '/api/todos'];
 /** Mutations a member may make: their own session/password, the shared theme, a re-scan. */
 const MEMBER_MUTATIONS = ['/api/auth/', '/api/settings/theme', '/api/projects/refresh'];
-/**
- * An app's bridge read (ADR-0025 rule 6): a POST only because the call has a
- * body. It runs as the viewer and answers reads alone, each crew tool keeping
- * its own permission, so any signed-in role may make it.
- */
-const APP_CALL_PATTERN = /^\/api\/apps\/[^/]+\/call$/;
-
 /**
  * True when `pathname` is `prefix` or below it.
  * @param pathname Request path.
@@ -103,13 +88,7 @@ export function requiredPermission(method: string, pathname: string): Permission
 	if (safe || !pathname.startsWith('/api/')) {
 		return undefined;
 	}
-	if (DISPATCH_PATTERN.test(pathname) || under(pathname, AUTOMATIONS_PREFIX)) {
-		return { dispatch: ['launch'] };
-	}
-	if (
-		APP_CALL_PATTERN.test(pathname) ||
-		MEMBER_MUTATIONS.some((prefix) => pathname === prefix || pathname.startsWith(prefix))
-	) {
+	if (MEMBER_MUTATIONS.some((prefix) => pathname === prefix || pathname.startsWith(prefix))) {
 		return undefined;
 	}
 	return { console: ['manage'] };

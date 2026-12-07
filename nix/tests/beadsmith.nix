@@ -9,8 +9,8 @@
 { pkgs, ... }:
 let
   readerPassword = "vm-test-reader-password";
-  runnerSigningValue = "not-a-real-secret-vm-test-mate-runner-only";
-  runnerSigningFile = pkgs.writeText "mate-runner-test-secret" runnerSigningValue;
+  masterKeyValue = "not-a-real-secret-vm-test-master-key-only";
+  masterKeyFile = pkgs.writeText "master-key-test-secret" masterKeyValue;
 in
 {
   name = "beadsmith";
@@ -55,10 +55,9 @@ in
           BEADS_DOLT_SERVER_HOST = "127.0.0.1";
           BEADS_DOLT_SERVER_PORT = "3306";
           BEADS_DOLT_SERVER_USER = "beadsmith";
-          BDX_DISPATCH_PROVIDER = "none";
         };
         credentials.dolt-password = "${pkgs.writeText "dolt-password" readerPassword}";
-        credentials.mate-runner-secret = "${runnerSigningFile}";
+        credentials.master-key = "${masterKeyFile}";
       };
       systemd.services.beadsmith = {
         after = [ "dolt.service" ];
@@ -97,11 +96,11 @@ in
         ).strip()
         assert code == "204", f"/healthz returned {code}"
 
-    with subtest("First Mate signing key is a systemd credential"):
+    with subtest("The secret-box master key is a systemd credential"):
         environment = machine.succeed("systemctl show beadsmith.service -p Environment --value")
-        assert "BDX_MATE_RUNNER_SECRET_FILE=/run/credentials/beadsmith.service/mate-runner-secret" in environment
-        assert "${runnerSigningValue}" not in environment
-        machine.succeed("cmp /run/credentials/beadsmith.service/mate-runner-secret ${runnerSigningFile}")
+        assert "BDX_SECRET_KEY_FILE=/run/credentials/beadsmith.service/master-key" in environment
+        assert "${masterKeyValue}" not in environment
+        machine.succeed("cmp /run/credentials/beadsmith.service/master-key ${masterKeyFile}")
 
     with subtest("Beadsmith's reader sees the project bd made"):
         tables = machine.succeed(

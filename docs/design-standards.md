@@ -173,11 +173,10 @@ Match feedback to the operation. Copying a value can finish immediately;
 launching an agent starts work whose result arrives later. Keep acknowledgment,
 progress, and completion distinct in the language and visual treatment.
 
-In Beadsmith, board movement requests agent work through a confirmation dialog.
-The card stays in its source column until Beads reflects a change. A launch
-confirmation must not claim the issue is already in progress or completed.
-Follow [ADR-0006](../specs/decisions/0006-durable-agent-dispatch.md) and the
-[dispatch contract](file-tackle-dispatch.md).
+In Beadsmith, the board is read-only: a card moves only when Beads reflects a
+change. A future action that starts work elsewhere, such as an agent thread
+([ADR-0026](../specs/decisions/0026-v2-control-plane-without-in-app-ai.md)),
+must not claim the issue is already in progress or completed.
 
 Brief success feedback may be transient. Errors that require action and
 ongoing work need a persistent place to inspect them. Preserve user input on

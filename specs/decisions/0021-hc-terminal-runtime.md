@@ -4,7 +4,10 @@ Date: 2026-11-11
 
 ## Status
 
-accepted. Implements two planned pieces of
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Implements two planned pieces of
 [0015](./0015-scoped-agent-sandboxes.md): the terminal runtime provider and
 the admin terminal relay (rule 5). Amends
 [0016](./0016-first-mate-worker-runtime.md) (the forge guest runs Claude Code

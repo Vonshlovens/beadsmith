@@ -70,7 +70,6 @@ services:
       BEADS_DOLT_PASSWORD_FILE: /run/secrets/dolt-password
       # Accounts are required because the process binds 0.0.0.0 in the container.
       BETTER_AUTH_SECRET_FILE: /run/secrets/better-auth-secret
-      BDX_DISPATCH_PROVIDER: none
       BDX_STATE_DIR: /state
       HOME: /state
     volumes:

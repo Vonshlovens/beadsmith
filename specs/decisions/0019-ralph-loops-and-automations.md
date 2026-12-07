@@ -4,7 +4,10 @@ Date: 2026-11-11
 
 ## Status
 
-accepted. Extends [0006](./0006-durable-agent-dispatch.md) with a `loop`
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Extends [0006](./0006-durable-agent-dispatch.md) with a `loop`
 dispatch operation and automations. Builds on
 [0021](./0021-hc-terminal-runtime.md) (a loop's terminal runs ralph, which
 starts a fresh agent session per iteration; see rule 2) and

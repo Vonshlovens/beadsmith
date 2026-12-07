@@ -1,10 +1,10 @@
 <script lang="ts">
 	/**
 	 * A grown thing's history for its owner (ADR-0025 rules 8 and 9), newest
-	 * first: who wrote each revision (a person or First Mate), what a revert
-	 * copied, which one is current and which one members see, with publish
-	 * and revert per revision. Views and surfaces share it, so both kinds
-	 * read and act the same way.
+	 * first: who wrote each revision (a person, or First Mate for revisions
+	 * written before v2 removed it), what a revert copied, which one is
+	 * current and which one members see, with publish and revert per
+	 * revision.
 	 */
 	import ArrowCounterClockwiseIcon from 'phosphor-svelte/lib/ArrowCounterClockwiseIcon';
 	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';

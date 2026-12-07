@@ -1,9 +1,7 @@
 <script lang="ts">
 	/**
 	 * Save the project page's current filters as a new saved view (ADR-0025
-	 * rule 1). It writes the same record First Mate's `define_view` writes,
-	 * through `/api/views`, so a view saved here and one First Mate made
-	 * behave alike. The form shows what will be captured in the words the
+	 * rule 1) through `/api/views`. The form shows what will be captured in the words the
 	 * Views pages use, so the reader knows before saving. The view is private
 	 * to its owner until they publish it.
 	 */

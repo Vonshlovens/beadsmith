@@ -177,9 +177,7 @@ describe('signed out', () => {
 			['PUT', '/api/console/backups'],
 			['POST', '/api/console/backups/run'],
 			['POST', '/api/console/backups/test'],
-			['GET', '/api/console/accounts'],
-			['POST', '/api/console/terminals'],
-			['POST', `/api/console/terminals/tr_${'0'.repeat(32)}`]
+			['GET', '/api/console/accounts']
 		]) {
 			const { response } = await run({ path, method });
 			expect(response.status, `${method} ${path}`).toBe(401);
@@ -208,8 +206,6 @@ describe('member', () => {
 			['PUT', '/api/console/backups'],
 			['POST', '/api/console/backups/run'],
 			['POST', '/api/console/backups/test'],
-			['PUT', '/api/console/dispatch'],
-			['PUT', '/api/console/projects/p1/allow'],
 			['GET', '/api/console/accounts'],
 			['GET', '/api/todos'],
 			['POST', '/api/todos'],
@@ -217,24 +213,7 @@ describe('member', () => {
 			['DELETE', '/api/todos/td_1'],
 			['POST', '/api/todos/td_1/comments'],
 			['POST', '/api/console/accounts/users'],
-			['DELETE', '/api/console/accounts/users/abc'],
-			['POST', '/api/console/terminals'],
-			['POST', `/api/console/terminals/tr_${'0'.repeat(32)}`]
-		]) {
-			const { response } = await run({ path, method, cookie: member_cookie });
-			expect(response.status, `${method} ${path}`).toBe(403);
-		}
-	});
-
-	it('is refused First Mate chats, reads included', async () => {
-		for (const [method, path] of [
-			['GET', '/api/mate/chats'],
-			['POST', '/api/mate/chats'],
-			['GET', '/api/mate/chats/mc_1'],
-			['DELETE', '/api/mate/chats/mc_1'],
-			['GET', '/api/mate/chats/mc_1/events'],
-			['POST', '/api/mate/chats/mc_1/messages'],
-			['POST', '/api/mate/chats/mc_1/interrupt']
+			['DELETE', '/api/console/accounts/users/abc']
 		]) {
 			const { response } = await run({ path, method, cookie: member_cookie });
 			expect(response.status, `${method} ${path}`).toBe(403);
@@ -247,9 +226,7 @@ describe('member', () => {
 			['GET', '/api/%74odos'],
 			['GET', '/%61pi/todos'],
 			['POST', '/%61pi/todos'],
-			['GET', '/api/mate/%63hats'],
-			['GET', '/api/%63onsole/accounts'],
-			['POST', '/api/projects/p1/%64ispatch']
+			['GET', '/api/%63onsole/accounts']
 		]) {
 			const { response } = await run({ path, method, cookie: member_cookie });
 			expect(response.status, `${method} ${path}`).toBe(403);
@@ -261,22 +238,7 @@ describe('member', () => {
 		expect(response.status).toBe(400);
 	});
 
-	it('may not launch, cancel, or steer agents', async () => {
-		for (const path of [
-			'/api/projects/p1/dispatch',
-			'/api/projects/p1/dispatch/r1/cancel',
-			'/api/projects/p1/dispatch/r1/follow-up'
-		]) {
-			const { response } = await run({ path, method: 'POST', cookie: member_cookie });
-			expect(response.status, path).toBe(403);
-		}
-	});
-
-	it('may still read agent progress, set the theme, and refresh projects', async () => {
-		expect(
-			(await run({ path: '/api/projects/p1/dispatch/r1/stream', cookie: member_cookie })).response
-				.status
-		).toBe(200);
+	it('may set the theme and refresh projects', async () => {
 		expect(
 			(await run({ path: '/api/settings/theme', method: 'PUT', cookie: member_cookie })).response
 				.status
@@ -320,15 +282,6 @@ describe('admin', () => {
 			expect(response.status, `${method} ${path}`).toBe(200);
 			expect(event.locals.role).toBe('admin');
 		}
-	});
-
-	it('may launch agents', async () => {
-		const { response } = await run({
-			path: '/api/projects/p1/dispatch',
-			method: 'POST',
-			cookie: admin_cookie
-		});
-		expect(response.status).toBe(200);
 	});
 
 	it('loses access once removed', async () => {

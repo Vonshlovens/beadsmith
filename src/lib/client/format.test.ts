@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dispatchBadgeKey, projectHealth } from './format.js';
+import { projectHealth } from './format.js';
 import type { Project } from '#lib/types.js';
 
 function project(overrides: Partial<Project> = {}): Project {
@@ -41,17 +41,5 @@ describe('projectHealth', () => {
 			dot: 'dot-deferred',
 			label: 'Unavailable'
 		});
-	});
-});
-
-describe('dispatchBadgeKey', () => {
-	it('maps workflow states onto existing badge colours', () => {
-		expect(dispatchBadgeKey('queued')).toBe('deferred');
-		expect(dispatchBadgeKey('launching')).toBe('in_progress');
-		expect(dispatchBadgeKey('launched')).toBe('hooked');
-		expect(dispatchBadgeKey('running')).toBe('in_progress');
-		expect(dispatchBadgeKey('succeeded')).toBe('closed');
-		expect(dispatchBadgeKey('cancelled')).toBe('deferred');
-		expect(dispatchBadgeKey('failed')).toBe('blocked');
 	});
 });

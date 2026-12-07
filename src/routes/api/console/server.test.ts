@@ -13,24 +13,9 @@ vi.mock('#lib/server/console.js', () => ({
 const SNAPSHOT: ConsoleSnapshot = {
 	health: {
 		dolt: { configured: true, reachable: true, latency_ms: 5 },
-		state_db: { ok: true },
-		dispatch: { enabled: false, key_configured: false, armed: true }
+		state_db: { ok: true }
 	},
-	coverage: {
-		project_count: 1,
-		mapped_count: 0,
-		unmapped_ids: ['d_beads_web'],
-		maps_invalid: false
-	},
-	projects: [
-		{
-			id: 'd_beads_web',
-			name: 'beads_web',
-			tackle: { mapped: false },
-			file: { mapped: false },
-			allow: { file: true, tackle: true }
-		}
-	],
+	projects: [{ id: 'd_beads_web', name: 'beads_web' }],
 	access: {
 		audience_configured: false,
 		service_token_ids: [],

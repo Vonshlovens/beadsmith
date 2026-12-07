@@ -26,12 +26,7 @@
 		parseStoredIssueView,
 		projectIssuesHref
 	} from '#lib/client/issue-view.js';
-	import {
-		currentProject,
-		currentViewer,
-		projectList,
-		statusSnapshot
-	} from '#lib/client/projects.svelte.js';
+	import { currentProject, currentViewer, projectList } from '#lib/client/projects.svelte.js';
 	import { app_state } from '#lib/client/stores.svelte.js';
 	import { PROJECTS_PATH } from '#lib/client/home.js';
 
@@ -53,7 +48,7 @@
 		);
 	});
 
-	/** Remember the last project route so `g i` works from /ready or /missions. */
+	/** Remember the last project route so `g i` works from /ready or /activity. */
 	$effect(() => {
 		const id = page.params.id;
 		if (id) {
@@ -85,7 +80,7 @@
 		];
 		const visible = candidates.find((input) => input.offsetParent !== null);
 		if (visible === undefined) {
-			app_state.openFirstMate();
+			app_state.openPalette();
 			return true;
 		}
 		visible.focus();
@@ -134,16 +129,6 @@
 				(event.target as HTMLElement).blur();
 			}
 		},
-		{
-			// While the mode is on, change-this.svelte's own scope takes `\` to leave it.
-			keys: ['\\'],
-			label: 'Change this: point at the page to request a change',
-			group: 'General',
-			when: () => currentViewer()?.role === 'admin' && statusSnapshot()?.dispatch.enabled === true,
-			run: () => {
-				app_state.change_this_on = true;
-			}
-		},
 		{ keys: ['g p'], label: 'Projects', group: 'Go to', run: () => go(PROJECTS_PATH) },
 		{
 			keys: ['g i'],
@@ -165,9 +150,6 @@
 		},
 		{ keys: ['g r'], label: 'Ready', group: 'Go to', run: () => go('/ready') },
 		{ keys: ['g v'], label: 'Views', group: 'Go to', run: () => go('/views') },
-		{ keys: ['g f'], label: 'First Mate', group: 'Go to', run: () => go('/first-mate') },
-		{ keys: ['g m'], label: 'Missions', group: 'Go to', run: () => go('/missions') },
-		{ keys: ['g u'], label: 'Automations', group: 'Go to', run: () => go('/automations') },
 		{ keys: ['g a'], label: 'Activity log', group: 'Go to', run: () => go('/activity') },
 		{ keys: ['g c'], label: 'Console', group: 'Go to', run: () => go('/console') },
 		{

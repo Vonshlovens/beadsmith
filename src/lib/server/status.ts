@@ -1,11 +1,8 @@
 import { getEnv, type ServerEnv } from './env.js';
 import { getDoltClient, toDoltConnectionError, type DoltClient } from './dolt/client.js';
 import { discoverProjects } from './discovery.js';
-import { dispatchEnabled } from './dispatch/policy.js';
-import { configuredProviders, PROVIDER_CAPABILITIES } from './dispatch/provider.js';
-import { getDispatchPolicyStore, stateDbHealthy, getStateStore } from './state/db.js';
+import { stateDbHealthy, getStateStore } from './state/db.js';
 import type { DoltFailureKind, Project, StatusSnapshot } from '#lib/types.js';
-import { roleCan, type AccountRole } from './auth/roles.js';
 
 export const DOLT_PROBE_TTL_MS = 15_000;
 export const AGENT_WINDOW_MS = 15 * 60 * 1000;
@@ -43,8 +40,6 @@ export interface StatusDeps {
 	projects?: () => Promise<Project[]>;
 	now?: () => number;
 	state_ok?: boolean;
-	/** Injected global arm; when omitted, load from service-local SQLite. */
-	armed?: boolean;
 }
 
 /** Probe the remote Dolt server, caching both outcomes briefly. */
@@ -64,17 +59,6 @@ async function probeDolt(client: DoltClient, now: () => number): Promise<DoltPro
 		};
 	}
 	return dolt_probe;
-}
-
-async function resolveArmed(deps: StatusDeps): Promise<boolean> {
-	if (deps.armed !== undefined) {
-		return deps.armed;
-	}
-	try {
-		return await (await getDispatchPolicyStore()).getArmed();
-	} catch {
-		return false;
-	}
 }
 
 export interface AgentActivity {
@@ -143,29 +127,6 @@ export async function findAgentActivity(
 }
 
 /**
- * Mask a status snapshot for one viewer. A viewer without dispatch:launch (a
- * member, a service token) sees dispatch as off and `viewer_can_launch:
- * false`, so File/Tackle and every agent control hide instead of offering
- * actions the API refuses. Used by `/api/status` and the layout load alike.
- * @param status Snapshot from `getStatus`.
- * @param role The viewer's role from `locals.role`.
- */
-export function statusForViewer(
-	status: StatusSnapshot,
-	role: AccountRole | undefined
-): StatusSnapshot {
-	const can_launch = roleCan(role, { dispatch: ['launch'] });
-	return {
-		...status,
-		dispatch: {
-			...status.dispatch,
-			enabled: can_launch && status.dispatch.enabled,
-			viewer_can_launch: can_launch
-		}
-	};
-}
-
-/**
  * Build the health snapshot for the remote control plane.
  *
  * The browser receives only safe availability state; connection metadata and
@@ -207,10 +168,6 @@ export async function getStatus(deps: StatusDeps = {}): Promise<StatusSnapshot> 
 		}
 	}
 
-	// "Key configured" now means a usable provider is configured.
-	const key_configured = env.dispatch_provider !== 'none';
-	const armed = await resolveArmed(deps);
-
 	return {
 		mode: 'remote',
 		dolt: {
@@ -220,23 +177,6 @@ export async function getStatus(deps: StatusDeps = {}): Promise<StatusSnapshot> 
 			latency_ms
 		},
 		state_db: { ok: state_ok === true },
-		agents,
-		dispatch: {
-			enabled: dispatchEnabled(key_configured, armed),
-			key_configured,
-			armed,
-			provider: env.dispatch_provider,
-			...(env.dispatch_provider === 'none'
-				? {}
-				: {
-						capabilities: PROVIDER_CAPABILITIES[env.dispatch_provider],
-						providers: configuredProviders(env)
-					}),
-			...(env.dispatch_provider_error === undefined
-				? {}
-				: { provider_error: env.dispatch_provider_error }),
-			...(env.agent_models.length === 0 ? {} : { models: env.agent_models }),
-			...(env.agent_efforts.length === 0 ? {} : { efforts: env.agent_efforts })
-		}
+		agents
 	};
 }

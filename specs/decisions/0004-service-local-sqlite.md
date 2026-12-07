@@ -4,6 +4,9 @@ Date: 2026-08-11 (updated 2026-08-25, 2026-10-17, 2026-10-17 accounts, 2026-10-2
 
 ## Status
 
+Narrowed by [0026](./0026-v2-control-plane-without-in-app-ai.md): `state.db` holds settings, backups, todos,
+accounts and saved views; older tables stay unread.
+
 accepted
 
 ## Context

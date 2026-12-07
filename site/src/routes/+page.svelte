@@ -10,12 +10,12 @@
 	const features = [
 		{
 			title: 'Every project at once',
-			body: 'Parade, list and board views per project, a Ready deck of unblocked work across all of them, and an activity log.',
+			body: 'Parade, list and read-only board views per project, issue pages, a Ready deck of unblocked work across all of them, and an activity log.',
 			href: doc('overview')
 		},
 		{
 			title: 'Agents write, Beadsmith reads',
-			body: 'Beadsmith never runs bd or writes issue rows. It reads with SELECT; agents it launches change Beads with bd, like any contributor.',
+			body: 'Beadsmith never runs bd or writes issue rows. It reads with SELECT; people and agents change Beads with bd in their own environment.',
 			href: doc('contract')
 		},
 		{
@@ -24,38 +24,13 @@
 			href: doc('views')
 		},
 		{
-			title: 'Missions',
-			body: 'Send an issue to an agent to discuss, elaborate, close or tackle it, on your own webhook runner or on Sand. Needs a runtime.',
-			href: doc('agents')
-		},
-		{
-			title: 'First Mate',
-			body: 'One orchestrator agent you chat with. On Sand it reads projects, routes todos, starts missions and remembers across chats. Needs a runtime.',
-			href: doc('first-mate')
-		},
-		{
-			title: 'Sand and agent terminals',
-			body: 'Each mission or chat in its own E2B sandbox, keys kept outside it. Agents run in an hc terminal admins can watch or take over.',
-			href: doc('sand')
-		},
-		{
-			title: 'Grown views, surfaces and apps',
-			body: 'Dashboards and sandboxed no-network apps First Mate builds, run as the viewer and private until an admin publishes. \\ asks for a code change instead.',
-			href: doc('views')
-		},
-		{
-			title: 'Loops and automations',
-			body: 'ralph loop missions you steer and stop from the thread, and saved launches on a cron schedule.',
-			href: doc('overview') + '#agents'
-		},
-		{
 			title: 'Accounts and backups',
 			body: 'Email and password sign-in with admin and member roles; scheduled, optionally encrypted dumps to any S3-compatible bucket.',
 			href: doc('backups')
 		},
 		{
 			title: 'Keyboard first',
-			body: 'Press ? on any page for the keys it answers. Usable at phone width.',
+			body: 'Press ? on any page for the keys it answers, and ⌘K to jump anywhere. Usable at phone width.',
 			href: doc('keyboard')
 		}
 	];
@@ -67,30 +42,23 @@
 │ Beadsmith │ ─────────────────────▶ │ Dolt sql-server  │
 │ state.db: │                        │ one database per │
 │ todos,    │                        │ Beads project    │
-│ chats,    │                        └──────────────────┘
-│ views     │                                  ▲
-└─────┬─────┘                                  │ bd
-      │ missions, First Mate chats             │
-      │ (optional)                             │
-      ▼                                        │
-┌──────────────────────────────┐               │
-│ agent runtime: Sand (E2B) or │ ──────────────┘
-│ your own webhook/mate runner │
-└──────────────────────────────┘`;
+│ views,    │                        └──────────────────┘
+│ accounts  │
+└───────────┘`;
 </script>
 
 <Head
-	title="Beadsmith: a web UI and agent launcher for Beads"
-	description="Beadsmith reads your Beads issue databases from a Dolt SQL server and shows every project, issue, dependency and recent change in one place, and hands work to agents that change Beads with bd. Open source, self-hosted."
+	title="Beadsmith: a web dashboard and control plane for Beads"
+	description="Beadsmith reads your Beads issue databases from a remote Dolt SQL server and shows every project, issue, dependency and recent change in one place. People and agents change Beads with bd; Beadsmith only reads. Open source, self-hosted."
 />
 
-<h1>A web dashboard and agent launcher for Beads</h1>
+<h1>A web dashboard and control plane for Beads</h1>
 
 <p class="lede">
-	Beadsmith reads your <a href={BEADS_URL}>Beads</a> issue databases from a Dolt SQL server and
-	shows every project, issue, dependency and recent change in one place, for you and the people you
-	work with, and hands work to agents: missions, loops, schedules, and First Mate, an orchestrator
-	you chat with. Agents change Beads with <code>bd</code>; Beadsmith itself only reads.
+	Beadsmith reads your <a href={BEADS_URL}>Beads</a> issue databases from a remote Dolt SQL server
+	and shows every project, issue, dependency and recent change in one place, for you and the people
+	you work with. People and agents change Beads with <code>bd</code> in their own environment; Beadsmith
+	itself only reads.
 </p>
 
 <table class="facts">
@@ -139,10 +107,7 @@
 
 <h2>Views<span class="count">{view_shots.length}</span></h2>
 
-<p class="muted">
-	Captured from the quickstart's sample projects. The quickstart has no agent runtime, so First Mate
-	says no model is connected.
-</p>
+<p class="muted">Captured from the quickstart's sample projects.</p>
 
 <div class="shot-grid wide">
 	{#each view_shots as shot, i (shot.id)}
@@ -155,7 +120,7 @@
 <figure class="diagram">
 	<pre
 		role="img"
-		aria-label="People use Beadsmith in a browser. Beadsmith reads the Dolt sql-server with a read-only account and keeps its own state (todos, chats, views) in a local database. People and agents write to Dolt with bd. Optionally, Beadsmith sends missions and First Mate chats to an agent runtime, Sand or your own runner, whose agents use bd.">{diagram}</pre>
+		aria-label="People use Beadsmith in a browser. Beadsmith reads the Dolt sql-server with a read-only account and keeps its own state (todos, views, accounts) in a local database. People and agents write to Dolt with bd.">{diagram}</pre>
 </figure>
 
 <p>
@@ -164,17 +129,10 @@
 	can only read, and shows every database on it.
 </p>
 <p>
-	When an admin sends work to an agent, Beadsmith records the request, checks the arm switch and the
-	project's allow-list, and hands it to an agent runtime: Sand, one hosted E2B sandbox per mission
-	or chat, or a runner of your own. The agent changes Beads with <code>bd</code> like any other contributor.
-	Beadsmith itself has no Beads CLI, no project checkout and no way to write to Beads; what it writes
-	is its own state, such as todos, chats and saved views.
-</p>
-<p>
-	Without a runtime you still get every read view, todos, saved views, accounts and backups.
-	Missions, First Mate, loops and automations each need the pieces listed in the
-	<a href="{doc('overview')}#agents">overview</a>. Still being built: First Mate's per-turn memory
-	recall and a page for reviewing its memory.
+	Beadsmith itself has no Beads CLI, no project checkout and no way to write to Beads, and it hosts
+	no agent or model credential. What it writes is its own state: accounts, todos, saved views and
+	backup settings. Agents work like any other contributor, with <code>bd</code> in their own environment.
+	Actions that start an agent thread from a bead or a todo are planned, not built.
 </p>
 
 <h2 id="try-it">Try it</h2>

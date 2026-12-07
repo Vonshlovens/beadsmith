@@ -9,8 +9,6 @@
  */
 
 import parade from '../../../docs/images/quickstart-parade.png';
-import first_mate from '../../../docs/images/first-mate.png';
-import surface from '../../../docs/images/surface.png';
 import todos from '../../../docs/images/todos.png';
 import board from '../../../docs/images/board.png';
 import ready from '../../../docs/images/ready.png';
@@ -51,27 +49,9 @@ const desktop = { width: 2560, height: 1600 };
 
 export const view_shots: Shot[] = [
 	{
-		id: 'first-mate',
-		title: 'First Mate',
-		caption:
-			'First Mate, where every account lands: the chat composer over your todos and ready work. The quickstart has no model connected, so it says so.',
-		alt: 'The First Mate start screen: a list of chats on the left, a composer asking "What do you want to know?" with suggested questions, a note that no model is connected yet, and panels of open todos and ready issues below.',
-		src: first_mate,
-		...desktop
-	},
-	{
-		id: 'surface',
-		title: 'Catalog surface',
-		caption:
-			'A catalog surface: stat tiles, charts and a ready list over a saved view, read as whoever opens it. Private until an admin publishes it.',
-		alt: 'A dashboard called Release desk: three stat tiles (7 in flight, 14 ready, 3 projects), bar charts of issues by project and by priority, and a list of the next ready issues, with Private and Publish controls at the top.',
-		src: surface,
-		...desktop
-	},
-	{
 		id: 'todos',
 		title: 'Todos',
-		caption: 'Todos: an admin agenda in due-date columns, each ready to route to a mission.',
+		caption: 'Todos: an admin agenda in due-date columns.',
 		alt: 'The Todos agenda: a capture field, then columns for Today and overdue, Next 7 days and Upcoming, each with todo cards showing priority, due date and a project tag.',
 		src: todos,
 		...desktop
@@ -79,7 +59,7 @@ export const view_shots: Shot[] = [
 	{
 		id: 'board',
 		title: 'Board',
-		caption: 'Board: one column per status, cards sorted by priority.',
+		caption: 'Board: one column per status, cards sorted by priority. Read-only.',
 		alt: 'The lighthouse board with Open, In progress, Blocked and Deferred columns of issue cards, each with its ID, title, priority, type and labels.',
 		src: board,
 		...desktop

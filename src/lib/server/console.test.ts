@@ -7,8 +7,7 @@ const HEALTH: StatusSnapshot = {
 	mode: 'remote',
 	dolt: { configured: true, reachable: true, latency_ms: 4 },
 	state_db: { ok: true },
-	agents: { active: false, count: 0 },
-	dispatch: { enabled: true, key_configured: true, armed: true }
+	agents: { active: false, count: 0 }
 };
 
 const BEADS_WEB: Project = {
@@ -32,70 +31,23 @@ const OTHER: Project = {
 };
 
 describe('getConsoleSnapshot', () => {
-	it('joins discovered projects with Tackle maps and counts coverage', async () => {
+	it('lists each discovered project with its counts and health', async () => {
 		const snapshot = await getConsoleSnapshot({
 			env: readEnv({ HOME: '/home/tester' }),
 			status: HEALTH,
-			projects: [BEADS_WEB, OTHER],
-			sqlite_maps: {},
-			file_maps: {},
-			allows: {},
-			maps: {
-				mappings: {
-					d_beads_web: {
-						url: 'https://github.com/example-org/beads-web',
-						ref: 'main',
-						auto_create_pr: true
-					}
-				}
-			}
+			projects: [BEADS_WEB, OTHER]
 		});
 
-		expect(snapshot.coverage).toEqual({
-			project_count: 2,
-			mapped_count: 1,
-			unmapped_ids: ['d_other'],
-			maps_invalid: false
-		});
-		expect(snapshot.projects[0]?.tackle).toEqual({
-			mapped: true,
-			url: 'https://github.com/example-org/beads-web',
-			ref: 'main',
-			auto_create_pr: true,
-			source: 'env'
-		});
-		expect(snapshot.projects[1]?.tackle).toEqual({ mapped: false });
-		expect(snapshot.projects[0]?.file).toEqual({ mapped: false });
-		expect(snapshot.projects[1]?.file).toEqual({ mapped: false });
-		expect(snapshot.projects[0]?.allow).toEqual({ file: true, tackle: true });
-		expect(snapshot.projects[1]?.allow).toEqual({ file: true, tackle: true });
-		expect(snapshot.health.dispatch.enabled).toBe(true);
-		expect(snapshot.health.dolt.reachable).toBe(true);
-	});
-
-	it('treats every project as unmapped when the mapping config is invalid', async () => {
-		const snapshot = await getConsoleSnapshot({
-			status: HEALTH,
-			projects: [BEADS_WEB],
-			sqlite_maps: {},
-			file_maps: {},
-			allows: {},
-			maps: {
-				mappings: {
-					d_beads_web: {
-						url: 'https://github.com/example-org/beads-web',
-						ref: 'main',
-						auto_create_pr: true
-					}
-				},
-				error: 'invalid'
-			}
-		});
-
-		expect(snapshot.coverage.maps_invalid).toBe(true);
-		expect(snapshot.coverage.mapped_count).toBe(0);
-		expect(snapshot.coverage.unmapped_ids).toEqual(['d_beads_web']);
-		expect(snapshot.projects[0]?.tackle.mapped).toBe(false);
+		expect(snapshot.projects).toEqual([
+			{
+				id: 'd_beads_web',
+				name: 'beads_web',
+				last_activity: '2026-08-24T12:00:00.000Z',
+				counts: { open: 2, in_progress: 1, blocked: 0, closed: 3, total: 6 }
+			},
+			{ id: 'd_other', name: 'other' }
+		]);
+		expect(snapshot.health).toEqual({ dolt: HEALTH.dolt, state_db: HEALTH.state_db });
 	});
 
 	it('omits hosts, credential paths, passwords, and keys from the payload', async () => {
@@ -104,108 +56,21 @@ describe('getConsoleSnapshot', () => {
 				HOME: '/home/tester',
 				BEADS_DOLT_SERVER_HOST: '100.64.0.10',
 				BEADS_DOLT_SERVER_USER: 'root',
-				BEADS_DOLT_PASSWORD: 'hunter2',
-				BDX_DISPATCH_PROVIDER: 'webhook',
-				BDX_DISPATCH_WEBHOOK_URL: 'https://runner.example.com/beadsmith',
-				BDX_DISPATCH_WEBHOOK_SECRET: 'runner-secret-value-'.repeat(2),
-				BDX_DISPATCH_WEBHOOK_SECRET_FILE: '/run/secrets/runner-secret'
+				BEADS_DOLT_PASSWORD: 'hunter2'
 			}),
 			status: HEALTH,
-			projects: [BEADS_WEB],
-			sqlite_maps: {},
-			file_maps: {},
-			allows: {},
-			map_env: {
-				BDX_TACKLE_REPOSITORIES_FILE: '/etc/beads-web/tackle-repositories.json'
-			}
+			projects: [BEADS_WEB]
 		});
 
 		const serialized = JSON.stringify(snapshot);
 		expect(serialized).not.toContain('hunter2');
-		expect(serialized).not.toContain('runner-secret-value');
 		expect(serialized).not.toContain('100.64.0.10');
-		expect(serialized).not.toContain('/run/secrets/runner-secret');
-		expect(serialized).not.toContain('/etc/beads-web/tackle-repositories.json');
 		expect(serialized).not.toContain('root');
 		expect(snapshot.health.dolt).not.toHaveProperty('host');
 		expect(snapshot.health.dolt).not.toHaveProperty('port');
 		expect(snapshot.health.dolt).not.toHaveProperty('user');
 		expect(snapshot.health.state_db).not.toHaveProperty('path');
 		expect(snapshot).not.toHaveProperty('bd');
-	});
-
-	it('uses SQLite maps when env has none, and env wins on the same project', async () => {
-		const snapshot = await getConsoleSnapshot({
-			status: HEALTH,
-			projects: [BEADS_WEB, OTHER],
-			maps: {
-				mappings: {
-					d_beads_web: {
-						url: 'https://github.com/example-org/beads-web',
-						ref: 'main',
-						auto_create_pr: true
-					}
-				}
-			},
-			sqlite_maps: {
-				d_beads_web: {
-					url: 'https://github.com/example-org/ignored',
-					ref: 'sqlite',
-					auto_create_pr: false
-				},
-				d_other: {
-					url: 'https://github.com/example-org/other',
-					ref: 'develop',
-					auto_create_pr: false
-				}
-			},
-			file_maps: {},
-			allows: {
-				d_other: { file: true, tackle: false }
-			}
-		});
-
-		expect(snapshot.projects[0]?.tackle).toEqual({
-			mapped: true,
-			url: 'https://github.com/example-org/beads-web',
-			ref: 'main',
-			auto_create_pr: true,
-			source: 'env'
-		});
-		expect(snapshot.projects[1]?.tackle).toEqual({
-			mapped: true,
-			url: 'https://github.com/example-org/other',
-			ref: 'develop',
-			auto_create_pr: false,
-			source: 'sqlite'
-		});
-		expect(snapshot.coverage.mapped_count).toBe(2);
-		expect(snapshot.projects[1]?.allow).toEqual({ file: true, tackle: false });
-	});
-
-	it('joins File checkout maps without changing Tackle coverage', async () => {
-		const snapshot = await getConsoleSnapshot({
-			status: HEALTH,
-			projects: [BEADS_WEB, OTHER],
-			maps: { mappings: {} },
-			sqlite_maps: {},
-			file_maps: {
-				d_other: {
-					url: 'https://github.com/example-org/other',
-					ref: 'develop'
-				}
-			},
-			allows: {}
-		});
-
-		expect(snapshot.coverage.mapped_count).toBe(0);
-		expect(snapshot.projects[0]?.file).toEqual({ mapped: false });
-		expect(snapshot.projects[1]?.file).toEqual({
-			mapped: true,
-			url: 'https://github.com/example-org/other',
-			ref: 'develop'
-		});
-		expect(snapshot.projects[1]?.tackle).toEqual({ mapped: false });
 	});
 
 	it('lists redacted Access config without audience tags or JWTs', async () => {
@@ -221,11 +86,7 @@ describe('getConsoleSnapshot', () => {
 				BDX_CF_ACCESS_ALLOWED_SERVICE_TOKEN_IDS: '0123456789abcdef0123456789abcdef'
 			}),
 			status: HEALTH,
-			projects: [BEADS_WEB],
-			sqlite_maps: {},
-			file_maps: {},
-			allows: {},
-			maps: { mappings: {} }
+			projects: [BEADS_WEB]
 		});
 
 		expect(snapshot.access).toEqual({
@@ -250,11 +111,7 @@ describe('getConsoleSnapshot', () => {
 				BDX_CF_ACCESS_ALLOWED_SERVICE_TOKEN_IDS: '0123456789abcdef0123456789abcdef'
 			}),
 			status: HEALTH,
-			projects: [BEADS_WEB],
-			sqlite_maps: {},
-			file_maps: {},
-			allows: {},
-			maps: { mappings: {} }
+			projects: [BEADS_WEB]
 		});
 
 		expect(snapshot.access.issuer_host).toBeUndefined();

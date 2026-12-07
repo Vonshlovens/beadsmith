@@ -3,8 +3,8 @@
 #
 #   sudo tailscale up --hostname=forge --ssh=false
 #
-# Later boots reuse /var/lib/tailscale. SSH and the dispatch runner are
-# reachable on tailscale0 only; nothing is open on the LAN.
+# Later boots reuse /var/lib/tailscale. SSH is reachable on tailscale0
+# only; nothing is open on the LAN.
 { config, ... }:
 {
   services.tailscale = {

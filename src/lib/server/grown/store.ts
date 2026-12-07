@@ -1,7 +1,7 @@
 /**
  * The grown things store (ADR-0025 rules 7 and 8): one revisioned store for
- * every tier (views, surfaces and apps, each kind with its own spec schema),
- * so there is one revision and visibility implementation rather than three. App-owned rows in `state.db`.
+ * saved views. It stays keyed by kind so another declarative kind can reuse
+ * the same revision and visibility rules. App-owned rows in `state.db`.
  *
  * - A thing belongs to its owner (the account that created it). It holds a
  *   slug, its kind and which revision, if any, is published.
@@ -10,12 +10,12 @@
  *   forward. The newest `GROWN_REVISIONS_KEPT` plus the published one are
  *   kept; older revisions are dropped whole, never edited.
  * - The owner reads the latest revision; everyone else reads the published
- *   one, or nothing. A revision First Mate writes never changes what members
- *   see until an admin publishes it.
+ *   one, or nothing. A new revision never changes what members see until an
+ *   admin publishes it.
  *
  * Specs are parsed against their kind's schema on every write and stored as
  * JSON; nothing here evaluates them (rule 4). Authorization lives here, not
- * in the routes, so the browser API and crew tools share one set of rules.
+ * in the routes.
  */
 import { randomBytes } from 'node:crypto';
 import type { Client, InStatement } from '@libsql/client';
@@ -23,13 +23,6 @@ import type { z } from 'zod';
 import type { AccountRole } from '../auth/roles.js';
 import { GrownError } from './errors.js';
 import { view_spec_schema, VIEW_SPEC_MAX_BYTES } from './view-spec.js';
-import {
-	surface_spec_schema,
-	SURFACE_SPEC_MAX_BYTES,
-	surfaceToolProblems,
-	type SurfaceSpec
-} from './surface-spec.js';
-import { app_spec_schema, APP_SPEC_MAX_BYTES } from './app-spec.js';
 import {
 	GROWN_DESCRIPTION_MAX,
 	GROWN_NAME_MAX,
@@ -43,11 +36,6 @@ interface KindDefinition {
 	max_bytes: number;
 	/** Things of this kind one owner may keep. */
 	per_owner: number;
-	/**
-	 * Checks the schema cannot make synchronously, run on the parsed spec;
-	 * returns the problems, empty when there are none.
-	 */
-	check?: (spec: never) => Promise<string[]>;
 }
 
 /**
@@ -55,14 +43,7 @@ interface KindDefinition {
  * any other kind is refused.
  */
 export const GROWN_KINDS = {
-	view: { schema: view_spec_schema, max_bytes: VIEW_SPEC_MAX_BYTES, per_owner: 200 },
-	surface: {
-		schema: surface_spec_schema,
-		max_bytes: SURFACE_SPEC_MAX_BYTES,
-		per_owner: 100,
-		check: (spec: SurfaceSpec) => surfaceToolProblems(spec)
-	},
-	app: { schema: app_spec_schema, max_bytes: APP_SPEC_MAX_BYTES, per_owner: 50 }
+	view: { schema: view_spec_schema, max_bytes: VIEW_SPEC_MAX_BYTES, per_owner: 200 }
 } satisfies Record<string, KindDefinition>;
 
 export type GrownKind = keyof typeof GROWN_KINDS;
@@ -72,7 +53,10 @@ export const GROWN_REVISIONS_KEPT = 50;
 
 export type GrownAuthorKind = 'person' | 'first_mate';
 
-/** Who wrote a revision. First Mate's revisions are attributed to the chat's owner. */
+/**
+ * Who wrote a revision. Only people write revisions now; `first_mate` and
+ * `chat_id` remain so revisions First Mate wrote before v2 still read.
+ */
 export interface GrownAuthor {
 	kind: GrownAuthorKind;
 	account_id: string;
@@ -238,7 +222,7 @@ export async function parseGrownSpec(
 	const definition: KindDefinition = GROWN_KINDS[kind];
 	const parsed = definition.schema.safeParse(spec);
 	const problems = parsed.success
-		? ((await definition.check?.(parsed.data as never)) ?? [])
+		? []
 		: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'spec'}: ${issue.message}`);
 	if (!parsed.success || problems.length > 0) {
 		throw new GrownError(
@@ -436,7 +420,7 @@ export function createGrownStore(client: Client, now: () => Date = () => new Dat
 
 	return {
 		async create(viewer, input) {
-			requireAdmin(viewer, 'create views, surfaces or apps');
+			requireAdmin(viewer, 'create views');
 			const kind = kindOf(input.kind);
 			checkSlug(input.slug);
 			const name = checkName(input.name);

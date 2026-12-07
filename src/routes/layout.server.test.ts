@@ -4,8 +4,7 @@ import type { StatusDeps } from '#lib/server/status.js';
 
 const mocks = vi.hoisted(() => ({
 	discoverProjects: vi.fn<() => Promise<Project[]>>(),
-	getStatus: vi.fn<(deps: StatusDeps) => Promise<StatusSnapshot>>(),
-	getDispatchPolicyStore: vi.fn()
+	getStatus: vi.fn<(deps: StatusDeps) => Promise<StatusSnapshot>>()
 }));
 
 vi.mock('#lib/server/discovery.js', () => ({
@@ -16,10 +15,6 @@ vi.mock('#lib/server/status.js', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('#lib/server/status.js')>();
 	return { ...actual, getStatus: mocks.getStatus };
 });
-
-vi.mock('#lib/server/state/db.js', () => ({
-	getDispatchPolicyStore: mocks.getDispatchPolicyStore
-}));
 
 import { load } from './+layout.server.js';
 
@@ -38,19 +33,8 @@ const status: StatusSnapshot = {
 	mode: 'remote',
 	dolt: { configured: true, reachable: true },
 	state_db: { ok: true },
-	agents: { active: false, count: 0 },
-	dispatch: { enabled: false, key_configured: false, armed: true }
+	agents: { active: false, count: 0 }
 };
-
-/** What an admin's shell receives: the snapshot masked by `statusForViewer`. */
-const admin_status: StatusSnapshot = {
-	...status,
-	dispatch: { ...status.dispatch, viewer_can_launch: true }
-};
-
-const projects_with_allow: Project[] = projects.map((project) => {
-	return { ...project, allow: { file: true, tackle: true } };
-});
 
 async function runLoad(locals: App.Locals = { session_id: 's', role: 'admin' }) {
 	return load({ locals } as unknown as Parameters<typeof load>[0]);
@@ -59,12 +43,6 @@ async function runLoad(locals: App.Locals = { session_id: 's', role: 'admin' }) 
 beforeEach(() => {
 	mocks.discoverProjects.mockReset();
 	mocks.getStatus.mockReset();
-	mocks.getDispatchPolicyStore.mockReset();
-	mocks.getDispatchPolicyStore.mockResolvedValue({
-		listAllows: async () => {
-			return {};
-		}
-	});
 });
 
 describe('layout server load', () => {
@@ -90,9 +68,9 @@ describe('layout server load', () => {
 
 		expect(status_projects).toBe(projects);
 		expect(result).toEqual({
-			projects: projects_with_allow,
+			projects: projects,
 			projects_error: null,
-			status: admin_status,
+			status: status,
 			viewer: { role: 'admin' }
 		});
 	});
@@ -140,28 +118,12 @@ describe('layout server load', () => {
 		expect(result).toMatchObject({
 			projects: [],
 			projects_error: 'discovery unavailable\nretry later',
-			status: admin_status
+			status: status
 		});
 		if (result === undefined) {
 			throw new Error('layout returned no data');
 		}
 		expect(result.projects_error).not.toContain('hunter2');
-	});
-
-	it('masks dispatch for a member so the first render shows no agent controls', async () => {
-		mocks.discoverProjects.mockResolvedValue(projects);
-		mocks.getStatus.mockResolvedValue({
-			...status,
-			dispatch: { enabled: true, key_configured: true, armed: true }
-		});
-
-		const result = await runLoad({ session_id: 's', role: 'member' } as App.Locals);
-
-		expect(result?.status?.dispatch).toMatchObject({
-			enabled: false,
-			key_configured: true,
-			viewer_can_launch: false
-		});
 	});
 
 	it('keeps status failure non-fatal without discarding projects', async () => {
@@ -171,7 +133,7 @@ describe('layout server load', () => {
 		const result = await runLoad();
 
 		expect(result).toMatchObject({
-			projects: projects_with_allow,
+			projects: projects,
 			projects_error: null,
 			status: null
 		});

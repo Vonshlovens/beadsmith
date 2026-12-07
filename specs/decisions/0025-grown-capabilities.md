@@ -4,6 +4,9 @@ Date: 2026-11-14
 
 ## Status
 
+Narrowed by [0026](./0026-v2-control-plane-without-in-app-ai.md): only saved views remain; surfaces, apps and
+Change this were removed in v2.
+
 accepted, being implemented. Builds on
 [0003](./0003-dolt-read-plane.md) (views compile through the existing
 parameterized read plane, unchanged), [0004](./0004-service-local-sqlite.md)

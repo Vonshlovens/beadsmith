@@ -1,5 +1,5 @@
 /**
- * `/` is not a page of its own: it opens First Mate (src/lib/client/home.ts).
+ * `/` is not a page of its own: it opens the project catalogue (src/lib/client/home.ts).
  * A universal load, so the brand link redirects without a server round trip.
  */
 import { redirect } from '@sveltejs/kit';

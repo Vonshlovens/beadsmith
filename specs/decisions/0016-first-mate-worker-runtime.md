@@ -4,7 +4,10 @@ Date: 2026-11-05
 
 ## Status
 
-accepted. Implements the first model and process boundary from
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Implements the first model and process boundary from
 [0015](0015-scoped-agent-sandboxes.md); remaining sandbox capabilities stay targets.
 [0018](0018-sand-e2b-sandboxes.md) adds E2B sandboxes as a second chat
 runner; this runtime stays the self-hosted one.

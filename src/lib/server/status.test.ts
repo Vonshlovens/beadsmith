@@ -5,13 +5,12 @@ import {
 	findAgentActivity,
 	getStatus,
 	isAgentActor,
-	resetStatusCache,
-	statusForViewer
+	resetStatusCache
 } from './status.js';
 import { readEnv } from './env.js';
 import type { DoltClient } from './dolt/client.js';
 import { DoltCredentialError } from './dolt-password.js';
-import type { ActivityEvent, Project, StatusSnapshot } from '#lib/types.js';
+import type { ActivityEvent, Project } from '#lib/types.js';
 
 /** Build a complete read-only Dolt client stub. */
 function fakeDolt(overrides: Partial<DoltClient> = {}): DoltClient {
@@ -128,14 +127,12 @@ describe('getStatus', () => {
 			env,
 			dolt: fakeDolt(),
 			projects: async () => [],
-			state_ok: true,
-			armed: true
+			state_ok: true
 		});
 
 		expect(snapshot).toMatchObject({
 			mode: 'remote',
-			dolt: { configured: true, reachable: true },
-			dispatch: { enabled: false }
+			dolt: { configured: true, reachable: true }
 		});
 		expect(JSON.stringify(snapshot)).not.toContain('hunter2');
 		expect(JSON.stringify(snapshot)).not.toContain('100.64.0.10');
@@ -162,19 +159,12 @@ describe('getStatus', () => {
 				project_calls += 1;
 				return [REMOTE_PROJECT];
 			},
-			state_ok: false,
-			armed: true
+			state_ok: false
 		});
 
 		expect(snapshot.dolt.reachable).toBe(false);
 		expect(snapshot.dolt.failure_kind).toBe('unreachable');
 		expect(snapshot.agents).toEqual({ active: false, count: 0 });
-		expect(snapshot.dispatch).toEqual({
-			enabled: false,
-			key_configured: false,
-			armed: true,
-			provider: 'none'
-		});
 		expect(project_calls).toBe(0);
 	});
 
@@ -199,8 +189,7 @@ describe('getStatus', () => {
 				}
 			}),
 			projects: async () => [],
-			state_ok: true,
-			armed: true
+			state_ok: true
 		});
 
 		expect(snapshot.dolt).toMatchObject({ reachable: false, failure_kind });
@@ -223,7 +212,6 @@ describe('getStatus', () => {
 			}),
 			projects: async () => [],
 			state_ok: true,
-			armed: true,
 			now: () => current
 		};
 
@@ -232,136 +220,5 @@ describe('getStatus', () => {
 		await getStatus(deps);
 
 		expect(calls).toBe(1);
-	});
-
-	it('treats dispatch.enabled as key configured and globally armed', async () => {
-		const env = readEnv({
-			HOME: '/home/tester',
-			BDX_DISPATCH_PROVIDER: 'webhook',
-			BDX_DISPATCH_WEBHOOK_URL: 'https://runner.example.com/beadsmith',
-			BDX_DISPATCH_WEBHOOK_SECRET: 'not-a-real-secret-'.repeat(2)
-		});
-		const armed = await getStatus({
-			env,
-			dolt: fakeDolt(),
-			projects: async () => [],
-			state_ok: true,
-			armed: true
-		});
-		const disarmed = await getStatus({
-			env,
-			dolt: fakeDolt(),
-			projects: async () => [],
-			state_ok: true,
-			armed: false
-		});
-
-		const capabilities = {
-			live_events: false,
-			follow_up: true,
-			cancel: true,
-			loop: false,
-			terminal: false,
-			models: false
-		};
-		const providers = [{ id: 'webhook', label: 'Webhook agent runner', capabilities }];
-		expect(armed.dispatch).toEqual({
-			enabled: true,
-			key_configured: true,
-			armed: true,
-			provider: 'webhook',
-			capabilities,
-			providers
-		});
-		expect(disarmed.dispatch).toEqual({
-			enabled: false,
-			key_configured: true,
-			armed: false,
-			provider: 'webhook',
-			capabilities,
-			providers
-		});
-		expect(JSON.stringify(armed)).not.toContain('not-a-real-secret');
-	});
-
-	it('lists the model and effort choices a launch may ask for, only when offered', async () => {
-		const base = {
-			HOME: '/home/tester',
-			BDX_DISPATCH_PROVIDER: 'webhook',
-			BDX_DISPATCH_WEBHOOK_URL: 'https://runner.example.com/beadsmith',
-			BDX_DISPATCH_WEBHOOK_SECRET: 'x'.repeat(40)
-		};
-		const deps = { dolt: fakeDolt(), projects: async () => [], state_ok: true, armed: true };
-		const offered = await getStatus({
-			...deps,
-			env: readEnv({ ...base, BDX_AGENT_MODELS: 'opus,sonnet', BDX_AGENT_EFFORTS: 'high' })
-		});
-		expect(offered.dispatch.models).toEqual(['opus', 'sonnet']);
-		expect(offered.dispatch.efforts).toEqual(['high']);
-
-		const none = await getStatus({ ...deps, env: readEnv(base) });
-		expect(none.dispatch).not.toHaveProperty('models');
-		expect(none.dispatch).not.toHaveProperty('efforts');
-	});
-
-	it('reports what a webhook runner can do, so the console polls instead of streaming', async () => {
-		const status = await getStatus({
-			env: readEnv({
-				HOME: '/home/tester',
-				BDX_DISPATCH_PROVIDER: 'webhook',
-				BDX_DISPATCH_WEBHOOK_URL: 'https://runner.example.com/beadsmith',
-				BDX_DISPATCH_WEBHOOK_SECRET: 'x'.repeat(40)
-			}),
-			dolt: fakeDolt(),
-			projects: async () => [],
-			state_ok: true,
-			armed: true
-		});
-		expect(status.dispatch.provider).toBe('webhook');
-		expect(status.dispatch.capabilities).toEqual({
-			live_events: false,
-			follow_up: true,
-			cancel: true,
-			loop: false,
-			terminal: false,
-			models: false
-		});
-		expect(JSON.stringify(status)).not.toContain('x'.repeat(40));
-	});
-});
-
-describe('statusForViewer', () => {
-	const base = {
-		mode: 'remote',
-		dolt: { configured: true, reachable: true },
-		state_db: { ok: true },
-		agents: { active: false, count: 0 },
-		dispatch: { enabled: true, key_configured: true, armed: true, provider: 'webhook' }
-	} as StatusSnapshot;
-
-	it('keeps dispatch for admins and marks they can launch', () => {
-		expect(statusForViewer(base, 'admin').dispatch).toMatchObject({
-			enabled: true,
-			viewer_can_launch: true
-		});
-	});
-
-	it('turns dispatch off for members and unknown viewers without touching the rest', () => {
-		for (const role of ['member', undefined] as const) {
-			const masked = statusForViewer(base, role);
-			expect(masked.dispatch).toMatchObject({
-				enabled: false,
-				viewer_can_launch: false,
-				key_configured: true,
-				armed: true
-			});
-			expect(masked.dolt).toEqual(base.dolt);
-		}
-		expect(base.dispatch.enabled).toBe(true);
-	});
-
-	it('never turns a disabled dispatch on for an admin', () => {
-		const off = { ...base, dispatch: { ...base.dispatch, enabled: false } };
-		expect(statusForViewer(off, 'admin').dispatch.enabled).toBe(false);
 	});
 });

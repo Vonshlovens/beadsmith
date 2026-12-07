@@ -12,36 +12,23 @@ with `useHotkeys` (`src/lib/client/hotkeys.svelte.ts`), and
 
 ## Everywhere
 
-| Keys  | Does                                                        |
-| ----- | ----------------------------------------------------------- |
-| `?`   | Keyboard shortcuts                                          |
-| `/`   | Search (the page's filter box, else the top bar)            |
-| `⌘K`  | Command palette (Ctrl+K off a Mac)                          |
-| `.`   | Recent changes (the drawer from the top bar)                |
-| `[`   | Collapse or open the navigation rail                        |
-| `\`   | Change this: point at the page to request a change (admins) |
-| `r`   | Refresh (pages with a refresh button)                       |
-| `Esc` | Leave a field; on an issue or thread, go back               |
-| `g p` | Projects (`/projects`)                                      |
-| `g i` | Issues in the current (or last visited) project             |
-| `g b` | Board                                                       |
-| `g r` | Ready                                                       |
-| `g f` | First Mate (the chat)                                       |
-| `g m` | Missions                                                    |
-| `g u` | Automations                                                 |
-| `g a` | Activity log                                                |
-| `g c` | Console                                                     |
-| `g t` | Todos (admins)                                              |
-
-`/` itself opens First Mate.
-
-## Change this (admins)
-
-`\` (or the crosshair in the top bar) turns the mode on when dispatch is
-armed. While it is on it owns the keyboard: Tab to an element and press
-`Enter` or `Space` to select it, `↑` `↓` move to the parent and first child,
-`←` `→` to siblings, `Enter` opens the request, `⌘Enter` (Ctrl+Enter) sends
-it, and `Esc` closes the request, then leaves the mode. `\` leaves too.
+| Keys  | Does                                             |
+| ----- | ------------------------------------------------ |
+| `?`   | Keyboard shortcuts                               |
+| `/`   | Search (the page's filter box, else the top bar) |
+| `⌘K`  | Command palette (Ctrl+K off a Mac)               |
+| `.`   | Recent changes (the drawer from the top bar)     |
+| `[`   | Collapse or open the navigation rail             |
+| `r`   | Refresh (pages with a refresh button)            |
+| `Esc` | Leave a field; on an issue, go back              |
+| `g p` | Projects (`/projects`)                           |
+| `g i` | Issues in the current (or last visited) project  |
+| `g b` | Board                                            |
+| `g r` | Ready                                            |
+| `g v` | Saved views                                      |
+| `g a` | Activity log                                     |
+| `g c` | Console                                          |
+| `g t` | Todos (admins)                                   |
 
 ## Command palette
 
@@ -55,26 +42,22 @@ issue), refresh projects, sign out. What you type also offers:
 | -------------------------- | ---------------------------------------------------- |
 | An issue ID (`lh-3`)       | Open it, in the project you are in when there is one |
 | `todo` and a line (admins) | Add the todo, parsed as on the Todos page            |
-| `ready`, `missions`        | The Ready deck or the mission list, in place         |
-| `file`, `tackle`           | Launch an agent, after the usual confirmation        |
-| Anything else              | Search issues for it, or ask First Mate about it     |
+| `ready`                    | The Ready deck, in place                             |
+| Anything else              | Search issues for it                                 |
 
-Only File, Tackle and Ask an agent launch an agent; their rows carry the
-robot icon.
+The palette never launches an agent: Beadsmith has none in v2.
 
-## Lists (projects, parade, list, Ready, missions, threads)
+## Lists (projects, parade, list, Ready, views)
 
-| Keys          | Does                                  |
-| ------------- | ------------------------------------- |
-| `j` / `↓`     | Next                                  |
-| `k` / `↑`     | Previous                              |
-| `o` / `Enter` | Open                                  |
-| `a`           | Ask an agent about the selected issue |
-| `t`           | Tackle the focused issue (Ready)      |
+| Keys          | Does     |
+| ------------- | -------- |
+| `j` / `↓`     | Next     |
+| `k` / `↑`     | Previous |
+| `o` / `Enter` | Open     |
 
-On a project: `1` parade, `2` list, `3` board, `n` file a new issue, `L` run a
-loop, `x` show or hide closed issues. On the board, `h` `j` `k` `l` or the arrows move
-between cards and `m` sends the focused card toward another status.
+On a project: `1` parade, `2` list, `3` board, `x` show or hide closed issues.
+On the board, `h` `j` `k` `l` or the arrows move between cards; the board is
+read-only.
 
 ## Todos (admins)
 
@@ -98,7 +81,7 @@ the choice is remembered per browser (`?view=list` wins when present).
 | `Enter`                    | Add the parsed todo at once                                       |
 | `↓` / `Tab` (in the field) | Refine: date chips and a priority stepper (below)                 |
 | `Esc`                      | Clear the field, then leave it                                    |
-| `r`                        | Route the focused todo to a project (otherwise refresh)           |
+| `r`                        | Refresh                                                           |
 | `Alt+↑` / `Alt+↓`          | Move the focused card up or down within its column                |
 | `Alt+←` / `Alt+→`          | Move the focused card to the neighbouring column (reschedules it) |
 
@@ -163,7 +146,6 @@ P0–P4.
 | `[` / `]`                                   | Toggle the filter sidebar / the detail pane (raw line, comments)                       |
 | `D`, `L`                                    | Cycle density (compact, comfortable, cozy) / toggle line numbers                       |
 | `:`, `Ctrl-P`                               | Command palette: type to filter, `↑↓` choose, `Enter` run                              |
-| `r`                                         | Route the todo to a project (unrouted, or again after a failed route)                  |
 | `Esc`                                       | Cancel a chord, leave visual or filter mode, then clear search and filters             |
 | `?`                                         | This overlay                                                                           |
 
@@ -189,70 +171,7 @@ here, and `S` / `f s` save a search: a deliberate difference.
 
 ## Issue page
 
-| Keys  | Does                          |
-| ----- | ----------------------------- |
-| `a`   | Ask an agent about this issue |
-| `t`   | Tackle it                     |
-| `L`   | Run a loop on it              |
-| `c`   | Write a comment               |
-| `y`   | Copy the issue id             |
-| `Esc` | Back to the list              |
-
-## Agent dialog
-
-| Keys      | Does                                        |
-| --------- | ------------------------------------------- |
-| `d` / `1` | Discuss: ask about it, nothing changes      |
-| `e` / `2` | Elaborate: rewrite description and criteria |
-| `c` / `3` | Close it with a reason                      |
-| `t` / `4` | Tackle: claim, do the work, open a PR       |
-| `l`       | Run a loop on it instead (the loop dialog)  |
-| `⌘Enter`  | Launch                                      |
-| `Enter`   | Send a reply in a thread (`⇧Enter`: line)   |
-| `n`       | New request (from a thread)                 |
-
-## Loop dialog
-
-Opened with `L` on a project or issue page, or `l` in the agent dialog, when
-a runner on this service runs ralph loops (admins only).
-
-| Keys        | Does                                                       |
-| ----------- | ---------------------------------------------------------- |
-| `1` `2` `3` | Pick a preset: this bead, build the plan, plan the project |
-| `Enter`     | Start, from the iteration field                            |
-| `⌘Enter`    | Start the loop                                             |
-
-## Agent terminal
-
-Admins open an agent's terminal from a Sand mission's thread or a Sand chat
-(the **Terminal** strip). Watching takes no keys: the page's shortcuts work
-as usual. While you have taken over, every key goes to the agent, including
-Esc (Claude Code's interrupt), Tab, `/` and the page's other shortcuts.
-
-| Keys        | Does                                              |
-| ----------- | ------------------------------------------------- |
-| `Shift+Esc` | Leave the terminal (focus moves to **Hand back**) |
-
-Take over is offered only with a mouse or trackpad on a screen at least
-640px wide; on touch and narrow screens the terminal is watch-only.
-
-## First Mate
-
-`/first-mate` is a chat: a rail of chats (and agent threads, when an agent
-runner is configured) beside one conversation. With a mate runner configured,
-an admin's chat is one long-lived agent that runs a crew and reports back
-([first-mate.md](first-mate.md)); without one, replies are placeholders.
-Chats are kept on the server. The commands stay on `⌘K`, and every composer
-has a **Commands** button.
-
-| Keys      | Does                           |
-| --------- | ------------------------------ |
-| `Enter`   | Send (`⌘Enter` too)            |
-| `⇧Enter`  | New line                       |
-| `n`       | New chat                       |
-| `j` / `k` | Next / previous chat or thread |
-| `Esc`     | Close the chat or thread       |
-
-On a touch screen with no pointer, Enter starts a new line, because an
-on-screen keyboard has no Shift+Enter: send with the **Send** button (or
-`⌘Enter` from a hardware keyboard). `n` is live only when you can chat.
+| Keys  | Does              |
+| ----- | ----------------- |
+| `y`   | Copy the issue id |
+| `Esc` | Back to the list  |

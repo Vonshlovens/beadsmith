@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	boardColumnCreateEnabled,
-	boardCreateHeading,
-	fileStatusAfterCreate,
-	groupBoardColumns,
-	sortBoardCards,
-	visibleBoardColumns
-} from './board.js';
+import { groupBoardColumns, sortBoardCards, visibleBoardColumns } from './board.js';
 import { STATUS_KEYS } from './format.js';
 import type { IssueSummary } from '#lib/types.js';
 
@@ -129,28 +122,5 @@ describe('groupBoardColumns', () => {
 			{ status: 'open', n: 1 },
 			{ status: 'deferred', n: 0 }
 		]);
-	});
-});
-
-describe('fileStatusAfterCreate', () => {
-	it('omits open so the worker can skip the follow-up status write', () => {
-		expect(fileStatusAfterCreate(undefined)).toBeUndefined();
-		expect(fileStatusAfterCreate('open')).toBeUndefined();
-		expect(fileStatusAfterCreate('in_progress')).toBe('in_progress');
-		expect(fileStatusAfterCreate('closed')).toBe('closed');
-	});
-});
-
-describe('boardCreateHeading', () => {
-	it('names the column status in the File dialog title', () => {
-		expect(boardCreateHeading('in_progress')).toBe('New in progress issue');
-		expect(boardCreateHeading('open')).toBe('New open issue');
-	});
-});
-
-describe('boardColumnCreateEnabled', () => {
-	it('follows File allow, not Project.readonly', () => {
-		expect(boardColumnCreateEnabled(false)).toBe(false);
-		expect(boardColumnCreateEnabled(true)).toBe(true);
 	});
 });

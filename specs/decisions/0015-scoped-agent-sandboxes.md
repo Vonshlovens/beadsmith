@@ -4,7 +4,10 @@ Date: 2026-11-03
 
 ## Status
 
-accepted. Amends [0006](./0006-durable-agent-dispatch.md): a beads sandbox
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Amends [0006](./0006-durable-agent-dispatch.md): a beads sandbox
 may ask for repository work, and an admin may see an agent's raw terminal.
 The initial VM and model boundary are implemented; see ADR-0016 below.
 

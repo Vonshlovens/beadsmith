@@ -1,8 +1,8 @@
 /**
  * Keyboard focus for the project issues board.
  *
- * Arrow keys move between cards and column headers. Dispatch itself is still
- * boardDropIntent / keyboardDispatchChoices — never a status PATCH.
+ * Arrow keys move between cards and column headers. Focus never changes an
+ * issue: the board is read-only.
  */
 import { statusLabel, type StatusKey } from './format.js';
 

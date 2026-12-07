@@ -4,7 +4,10 @@ Date: 2026-11-13
 
 ## Status
 
-accepted. Amends [0016](./0016-first-mate-worker-runtime.md) (one nonroot
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Amends [0016](./0016-first-mate-worker-runtime.md) (one nonroot
 guest user for every chat) and [0021](./0021-hc-terminal-runtime.md) rule 1
 on forge (one hc core per guest, as the `agent` account's user service).
 Sand is unchanged: each Sand chat already has an E2B sandbox of its own

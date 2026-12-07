@@ -1,16 +1,12 @@
 /**
  * The browser's side of grown things (ADR-0025 rules 5, 7 and 9): who the
- * request's viewer is, the request bodies the `/api/views`, `/api/surfaces`
- * and `/api/apps` routes accept, and how a stored thing becomes the summary
- * the pages show. Every kind shares these, so a rule changes in one place.
+ * request's viewer is, the request bodies the `/api/views` routes accept,
+ * and how a stored thing becomes the summary the pages show.
  * The store decides who may see or change what; these helpers only
  * translate.
  */
 import { z } from 'zod';
-import { BRIDGE_FRAME_MAX_BYTES } from '#lib/apps.js';
 import type { GrownRevisionView, GrownSummary } from '#lib/grown.js';
-import { errorResponse } from '../security.js';
-import { parseValue, type ParseResult } from '../validation.js';
 import { GrownError } from './errors.js';
 import type {
 	GrownAuthor,
@@ -32,46 +28,13 @@ export function viewerFromLocals(locals: App.Locals): GrownViewer {
 }
 
 /**
- * Read a request an app's host forwarded from the bridge, bounded by the
- * bridge frame limit (ADR-0025 limits) before it is parsed, so an oversized
- * call is refused whole rather than read.
- * @param request The request.
- * @param schema The body's schema.
- */
-export async function parseBridgeBody<T>(
-	request: Request,
-	schema: z.ZodType<T>
-): Promise<ParseResult<T>> {
-	const text = await request.text();
-	if (new TextEncoder().encode(text).length > BRIDGE_FRAME_MAX_BYTES) {
-		return {
-			ok: false,
-			response: errorResponse(
-				'bad_request',
-				`A bridge call is at most ${BRIDGE_FRAME_MAX_BYTES} bytes.`
-			)
-		};
-	}
-	let payload: unknown;
-	try {
-		payload = JSON.parse(text);
-	} catch {
-		return { ok: false, response: errorResponse('bad_request', 'invalid JSON body') };
-	}
-	return parseValue(schema, payload);
-}
-
-/**
  * The person writing a revision from the browser. A write needs an account
- * to attribute it to (an Access service token is refused, as for automations).
+ * to attribute it to (an Access service token is refused).
  * @param locals The request's locals.
  */
 export function personAuthor(locals: App.Locals): GrownAuthor {
 	if (locals.user === undefined) {
-		throw new GrownError(
-			'forbidden',
-			'Changing a view, surface or app needs a signed-in admin account.'
-		);
+		throw new GrownError('forbidden', 'Changing a view needs a signed-in admin account.');
 	}
 	return { kind: 'person', account_id: locals.user.id, chat_id: null };
 }
@@ -160,9 +123,8 @@ export function grownRevisionView<Spec>(
 /**
  * The thing of `kind` called `slug` as this viewer sees it. Slugs are unique
  * across kinds, so a thing of another kind under the same slug, or one the
- * viewer may not see, is "not found" here: the views routes never read or
- * change a surface, and the surfaces routes never touch a view. Every route
- * calls this before any store write.
+ * viewer may not see, is "not found" here. Every route calls this before
+ * any store write.
  * @param store The grown things store.
  * @param viewer The request's viewer.
  * @param kind The route's kind.

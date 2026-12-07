@@ -2,9 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { LOOPBACK_HOSTNAMES } from './env.js';
 import { ProjectDiscoveryError } from './discovery.js';
 import { DoltError, isDoltConnectionError } from './dolt/client.js';
-import { DispatchError } from './dispatch/types.js';
 import { UnsupportedSchemaError } from './dolt/schema.js';
-import { UnderclassError } from './underclass/client.js';
 import { GrownError } from './grown/errors.js';
 import type { ApiErrorBody, ApiErrorCode, DoltFailureKind } from '#lib/types.js';
 
@@ -342,8 +340,7 @@ export interface SafeError {
 }
 
 /**
- * Reduce a thrown error to a code and a message safe to show a browser or an
- * agent (crew tools use it too).
+ * Reduce a thrown error to a code and a message safe to show a browser.
  *
  * Only known safe adapter errors retain their fixed message. Unknown errors
  * are deliberately collapsed so driver, filesystem, and connection detail
@@ -358,17 +355,11 @@ export function safeError(error: unknown, fallback: ApiErrorCode = 'unavailable'
 	if (error instanceof ProjectDiscoveryError) {
 		return { code: 'unavailable', message: error.message, failure_kind: error.failure_kind };
 	}
-	if (error instanceof DispatchError) {
-		return { code: error.code, message: error.message };
-	}
 	if (error instanceof UnsupportedSchemaError) {
 		return { code: 'unavailable', message: error.message };
 	}
 	if (error instanceof GrownError) {
 		return { code: error.code, message: error.message };
-	}
-	if (error instanceof UnderclassError) {
-		return { code: 'unavailable', message: error.message, failure_kind: error.kind };
 	}
 	if (error instanceof DoltError) {
 		return { code: 'dolt_error', message: 'Remote Dolt query failed.' };

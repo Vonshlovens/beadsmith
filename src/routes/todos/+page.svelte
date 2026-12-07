@@ -15,9 +15,6 @@
 	import TodoCapture from '#lib/components/todo-capture.svelte';
 	import TodoCard from '#lib/components/todo-card.svelte';
 	import TodoListView from '#lib/components/todo-list-view.svelte';
-	import TodoRouteHotkey from '#lib/components/todo-route-hotkey.svelte';
-	import TodoRouteDialog from '#lib/components/todo-route-dialog.svelte';
-	import { canRouteTodo, todoRouteState } from '#lib/todos/route-state.js';
 	import { api, errorMessage } from '#lib/client/api.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
 	import { dur, expand, receive, send, springOut } from '#lib/client/motion.js';
@@ -39,8 +36,6 @@
 	let now = $state(new Date());
 	let board_width = $state(1000);
 	let capture_el = $state<HTMLInputElement | null>(null);
-	let route_target = $state<Todo | null>(null);
-	let route_open = $state(false);
 	let focused_id = $state<string | null>(null);
 
 	/** Agenda or the tuxedo list; `?view=` wins, else the viewer's last choice. */
@@ -157,56 +152,10 @@
 		}
 	]);
 
-	const focused_todo = $derived(
-		[...todos, ...done_todos].find(
-			(item) => view === 'agenda' && item.id === focused_id && item.status === 'open'
-		)
-	);
-
-	function openRoute(todo: Todo) {
-		route_target = todo;
-		route_open = true;
-	}
-
-	/**
-	 * The `r` key: route an unrouted todo, or route again after a failed,
-	 * cancelled or vanished launch (`canRouteTodo`, the rule the server applies).
-	 * A live or filed route is left alone.
-	 */
-	async function routeByKey(todo: Todo) {
-		if (todo.routed_dispatch_id === null) {
-			openRoute(todo);
-			return;
-		}
-		try {
-			const read = await api.todoRoute(todo.id);
-			const state = todoRouteState(read.todo, read.request, read.issue);
-			if (canRouteTodo(state)) {
-				openRoute(read.todo);
-			} else {
-				toast('Already routed', {
-					description:
-						state.kind === 'filed'
-							? `Filed as ${state.issue_id}.`
-							: state.kind === 'unreported'
-								? 'The mission finished without reporting a bead.'
-								: `The mission is ${read.request?.status ?? 'starting'}.`
-				});
-			}
-		} catch (error) {
-			toast.error('Could not check the route', { description: errorMessage(error) });
-		}
-	}
-
-	/** Remember which card holds focus, for the `r` key. */
+	/** Remember which card holds focus, for keyboard moves. */
 	function trackFocus(event: FocusEvent) {
 		const card = (event.target as Element | null)?.closest?.('[data-todo-id]');
 		focused_id = card?.getAttribute('data-todo-id') ?? null;
-	}
-
-	function applyRouted(next: Todo) {
-		todos = replace(todos, next);
-		done_todos = replace(done_todos, next);
 	}
 
 	function replace(list: Todo[], next: Todo): Todo[] {
@@ -558,11 +507,6 @@
 		{/snippet}
 	</PageHeader>
 
-	<TodoRouteHotkey
-		enabled={focused_todo !== undefined}
-		onroute={() => focused_todo && void routeByKey(focused_todo)}
-	/>
-
 	{#if view === 'agenda'}
 		<TodoCapture {now} busy={creating} onsubmit={create} bind:input={capture_el} />
 	{/if}
@@ -574,7 +518,7 @@
 	{/if}
 
 	{#if view === 'list'}
-		<TodoListView bind:todos bind:done_todos {now} onroute={routeByKey} {ensureDone} />
+		<TodoListView bind:todos bind:done_todos {now} {ensureDone} />
 	{:else}
 		<div class="board cols-{column_count}" bind:clientWidth={board_width}>
 			{#each columns as column (column.id)}
@@ -616,8 +560,6 @@
 									onreschedule={reschedule}
 									onarchive={archive}
 									oncomments={setCommentCount}
-									onroute={openRoute}
-									onrouted={applyRouted}
 								/>
 							</div>
 						{:else}
@@ -657,8 +599,6 @@
 								onreschedule={reschedule}
 								onarchive={archive}
 								oncomments={setCommentCount}
-								onroute={openRoute}
-								onrouted={applyRouted}
 							/>
 						</div>
 					{:else}
@@ -669,8 +609,6 @@
 		{/if}
 	{/if}
 </section>
-
-<TodoRouteDialog todo={route_target} bind:open={route_open} onrouted={applyRouted} />
 
 <style>
 	.todos {

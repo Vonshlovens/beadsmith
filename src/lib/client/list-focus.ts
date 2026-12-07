@@ -1,6 +1,6 @@
 /**
- * j/k for plain lists of links or buttons (projects, Ready, missions,
- * threads): move keyboard focus to the next or previous item and keep it in
+ * j/k for plain lists of links or buttons (projects, Ready, views,
+ * activity): move keyboard focus to the next or previous item and keep it in
  * view. Enter then follows the focused link natively.
  */
 

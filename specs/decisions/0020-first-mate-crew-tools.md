@@ -4,7 +4,10 @@ Date: 2026-11-09
 
 ## Status
 
-accepted. Amends [0018](./0018-sand-e2b-sandboxes.md) rule 5 ("Sand chats:
+superseded by [0026](./0026-v2-control-plane-without-in-app-ai.md): v2 removed this from Beadsmith.
+The record below is kept as history.
+
+Was: accepted. Amends [0018](./0018-sand-e2b-sandboxes.md) rule 5 ("Sand chats:
 model access only") for chats on the `e2b` runner. Builds on
 [0006](./0006-durable-agent-dispatch.md) (missions),
 [0015](./0015-scoped-agent-sandboxes.md) (keys outside the sandbox) and the

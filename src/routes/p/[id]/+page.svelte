@@ -18,8 +18,6 @@
 	import KanbanIcon from 'phosphor-svelte/lib/KanbanIcon';
 	import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
 	import SidebarSimpleIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
-	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
-	import ArrowsClockwiseIcon from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import ShapesIcon from 'phosphor-svelte/lib/ShapesIcon';
 	import CellSignalHighIcon from 'phosphor-svelte/lib/CellSignalHighIcon';
@@ -27,7 +25,6 @@
 	import { toast } from 'svelte-sonner';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import EmptyState from '#lib/components/empty-state.svelte';
-	import FileIssueDialog from '#lib/components/file-issue-dialog.svelte';
 	import IssuesBoard from '#lib/components/issues-board.svelte';
 	import IssuesDataTable from '#lib/components/issues-data-table/issues-data-table.svelte';
 	import IssuesParade from '#lib/components/issues-parade.svelte';
@@ -52,8 +49,7 @@
 		toggleVisible
 	} from '#lib/client/columns.js';
 	import type { ColumnId } from '#lib/client/columns.js';
-	import { boardColumnCreateEnabled } from '#lib/client/board.js';
-	import { statusKey, type StatusKey } from '#lib/client/format.js';
+	import { statusKey } from '#lib/client/format.js';
 	import {
 		getIssueList,
 		issueListCacheKey,
@@ -76,7 +72,7 @@
 		type IssueView
 	} from '#lib/client/issue-view.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
-	import { currentProject, currentViewer, statusSnapshot } from '#lib/client/projects.svelte.js';
+	import { currentProject, currentViewer } from '#lib/client/projects.svelte.js';
 	import { api, errorMessage } from '#lib/client/api.js';
 	import {
 		FILTER_PRIORITIES,
@@ -88,9 +84,6 @@
 		viewSpecFromProjectPage
 	} from '#lib/client/views.js';
 	import type { ViewSummary } from '#lib/views.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
-	import { run_place } from '#lib/client/agent-runner.svelte.js';
-	import { loopAvailability } from '#lib/client/loop.js';
 	import { UNSORTED } from '#lib/client/sort.js';
 	import type { SortColumn, SortState } from '#lib/client/sort.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
@@ -211,9 +204,6 @@
 		}
 		return peekFreshIssueList(dest_key) === undefined;
 	});
-	const dispatch_enabled = $derived(statusSnapshot()?.dispatch.enabled === true);
-	let file_open = $state(false);
-	let file_initial_status = $state<StatusKey | undefined>(undefined);
 
 	// Keep the free-text box in step with whatever the URL says.
 	$effect(() => {
@@ -238,27 +228,6 @@
 	});
 
 	const project = $derived(currentProject());
-	const file_enabled = $derived(dispatch_enabled && project?.allow?.file !== false);
-	/** Shown whenever a runner has ralph; the dialog explains a refusal. */
-	const loop_visible = $derived(
-		loopAvailability(statusSnapshot(), project?.allow, run_place.launchField().provider).visible
-	);
-
-	function runLoop() {
-		app_state.openLoop({ project_id: data.project_id });
-	}
-	const board_can_create = $derived(boardColumnCreateEnabled(file_enabled));
-
-	/**
-	 * Open File, optionally bound to a board column status.
-	 *
-	 * @param status - Column the operator clicked, or omit for the header File button.
-	 */
-	function openFile(status?: StatusKey) {
-		file_initial_status = status;
-		file_open = true;
-	}
-
 	/**
 	 * Stored list/board choice for this project. Null until the client reads
 	 * localStorage so SSR and the first client paint stay on the URL.
@@ -287,20 +256,6 @@
 			group: 'Lists' as const,
 			run: () => void applyFilters({ view: option })
 		})),
-		{
-			keys: ['n'],
-			label: 'File a new issue',
-			group: 'Agent' as const,
-			when: () => file_enabled,
-			run: () => openFile()
-		},
-		{
-			keys: ['L'],
-			label: 'Run a loop on this project',
-			group: 'Agent' as const,
-			when: () => loop_visible,
-			run: () => runLoop()
-		},
 		{
 			keys: ['x'],
 			label: 'Show or hide closed issues',
@@ -1013,29 +968,6 @@
 				<XIcon size={12} aria-hidden="true" />
 			</button>
 		{/if}
-		{#if loop_visible}
-			<button
-				class="btn btn-sm"
-				type="button"
-				onclick={runLoop}
-				aria-label="Run a loop"
-				aria-keyshortcuts="L"
-				{@attach tip('Run a loop: build or plan this project, iteration after iteration (L)')}
-			>
-				<ArrowsClockwiseIcon size={14} aria-hidden="true" /><span class="file-tx">Loop</span>
-			</button>
-		{/if}
-		{#if file_enabled}
-			<button
-				class="btn btn-sm btn-primary"
-				type="button"
-				onclick={() => openFile()}
-				aria-keyshortcuts="n"
-				{@attach tip('File a new issue (n)')}
-			>
-				<PlusIcon size={14} aria-hidden="true" /><span class="file-tx">File</span>
-			</button>
-		{/if}
 	</div>
 
 	{#if data.error}
@@ -1077,21 +1009,13 @@
 			{/snippet}
 		</EmptyState>
 	{:else if view === 'parade'}
-		<IssuesParade
-			issues={visible}
-			project_id={data.project_id}
-			tackle_enabled={dispatch_enabled && project?.allow?.tackle !== false}
-		/>
+		<IssuesParade issues={visible} project_id={data.project_id} />
 	{:else if is_board}
 		<IssuesBoard
 			issues={visible}
 			project_id={data.project_id}
 			status_filter={data.filters.status}
 			include_closed={data.filters.include_closed}
-			{dispatch_enabled}
-			tackle_enabled={dispatch_enabled && project?.allow?.tackle !== false}
-			can_create={board_can_create}
-			oncreate={openFile}
 		/>
 	{:else}
 		<IssuesDataTable
@@ -1121,14 +1045,6 @@
 		spec={page_spec}
 		project_name={project?.name ?? data.project_id}
 		onsaved={openSaved}
-	/>
-{/if}
-
-{#if file_enabled}
-	<FileIssueDialog
-		project_id={data.project_id}
-		bind:open={file_open}
-		initial_status={file_initial_status}
 	/>
 {/if}
 

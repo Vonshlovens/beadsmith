@@ -1,13 +1,14 @@
 # Host `forge`: a laptop (Intel Core i7-7700HQ, 16 GiB, one NVMe, x86_64)
-# that Beadsmith dispatch routes agent work to. Built on the machine itself:
+# kept as a plain host for agent work; it runs no Beadsmith service today.
+# Built on the machine itself:
 #   sudo nixos-rebuild switch --flake .#forge
 # ./hardware-configuration.nix is `nixos-generate-config --show-hardware-config`
 # from the installed machine.
 #
 # Nothing in this directory is secret or identifying: the SSH keys are public
 # keys, the tailnet login is interactive, and there is no address or token.
-# Anything that is (the dispatch webhook secret, the Dolt password) goes in a
-# sops file encrypted to a host age key, as fleet/hosts/beads/secrets.nix does.
+# Anything that is goes in a sops file encrypted to the host age key
+# (`host_forge` in .sops.yaml), as fleet/hosts/beads/secrets.nix does.
 { pkgs, ... }:
 {
   imports = [
@@ -15,9 +16,6 @@
     ./users-ssh.nix
     ./tailscale.nix
     ./power.nix
-    # Firecracker microVM guests (the `mate` Beads sandbox).
-    ./microvms.nix
-    ./runtime.nix
     # ./nvidia.nix is not imported: no NVIDIA device enumerates on PCI (the
     # model normally ships one, so it may be off in the BIOS). Import it
     # once `lspci` shows the GPU, with its real bus ids.

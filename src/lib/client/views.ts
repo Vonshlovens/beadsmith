@@ -278,7 +278,7 @@ export function slugFromName(name: string): string {
 /*
  * The filter vocabulary the project page's filter menus offer, which the view
  * editor on `/views/<slug>` offers too, so a filter means the same thing in
- * both places. A view written by First Mate may name a status or type outside
+ * both places. A view First Mate wrote before v2 may name a status or type outside
  * these (a project's custom status); the editor keeps such values as extra
  * choices rather than dropping them (`filterChoices`).
  */

@@ -7,9 +7,9 @@
  */
 import { browser } from '$app/env';
 import { error as kitError } from '@sveltejs/kit';
-import { api, ApiError, errorMessage } from '#lib/client/api.js';
+import { api, ApiError } from '#lib/client/api.js';
 import { peekIssueSummaryHint } from '#lib/client/issue-summary-hint.js';
-import type { IssueDetail, Mission } from '#lib/types.js';
+import type { IssueDetail } from '#lib/types.js';
 import type { PageLoad } from './$types';
 
 async function loadIssue(
@@ -31,35 +31,12 @@ async function loadIssue(
 	}
 }
 
-async function loadMissions(
-	fetch_impl: typeof fetch,
-	project_id: string,
-	issue_id: string
-): Promise<{ missions: Mission[]; error: string | null }> {
-	try {
-		return {
-			missions: (
-				await api.missions(
-					{ project_id, issue_id, limit: 20 },
-					{
-						fetch: fetch_impl
-					}
-				)
-			).missions,
-			error: null
-		};
-	} catch (thrown) {
-		return { missions: [], error: errorMessage(thrown) };
-	}
-}
-
 export const load: PageLoad = async ({ fetch, params }) => {
 	const pending = loadIssue(fetch, params.id, params.issue_id);
 	const stream = browser && peekIssueSummaryHint(params.issue_id) !== undefined;
 	return {
 		project_id: params.id,
 		issue_id: params.issue_id,
-		issue: stream ? pending : await pending,
-		missions: loadMissions(fetch, params.id, params.issue_id)
+		issue: stream ? pending : await pending
 	};
 };

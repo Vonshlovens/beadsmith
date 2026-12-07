@@ -41,7 +41,7 @@ services:
       HOME: /state
       BEADS_DOLT_PASSWORD_FILE: /run/secrets/dolt-password
     volumes:
-      # Service-local SQLite (settings, dispatch records). Never issue rows.
+      # Service-local SQLite (settings, todos, accounts). Never issue rows.
       - ./data:/state
       # Credential files. Optional ones are opted into by *_FILE in .env.
       - ./secrets:/run/secrets:ro

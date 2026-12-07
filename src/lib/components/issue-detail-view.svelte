@@ -12,14 +12,9 @@
 	import { tip } from '#lib/client/tooltip.js';
 	import type { Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import CommentComposer from '#lib/components/comment-composer.svelte';
 	import IssueId from '#lib/components/issue-id.svelte';
 	import MarkdownBody from '#lib/components/markdown-body.svelte';
-	import MissionsList from '#lib/components/missions-list.svelte';
 	import PriorityChip from '#lib/components/priority-chip.svelte';
-	import RobotIcon from 'phosphor-svelte/lib/RobotIcon';
-	import HammerIcon from 'phosphor-svelte/lib/HammerIcon';
-	import ArrowsClockwiseIcon from 'phosphor-svelte/lib/ArrowsClockwiseIcon';
 	import StatusBadge from '#lib/components/status-badge.svelte';
 	import TypeChip from '#lib/components/type-chip.svelte';
 	import {
@@ -31,17 +26,7 @@
 	} from '#lib/client/format.js';
 	import { extractToc } from '#lib/client/markdown.js';
 	import { issueDetailHref } from '#lib/client/issue-view.js';
-	import { agentAvailability, type AgentIntent } from '#lib/client/agent.js';
-	import { run_place } from '#lib/client/agent-runner.svelte.js';
-	import { loopAvailability } from '#lib/client/loop.js';
-	import { currentProject, statusSnapshot } from '#lib/client/projects.svelte.js';
-	import { app_state } from '#lib/client/stores.svelte.js';
-	import type { IssueDetail, IssueRef, IssueSummary, Mission } from '#lib/types.js';
-
-	interface MissionState {
-		missions: Mission[];
-		error: string | null;
-	}
+	import type { IssueDetail, IssueRef, IssueSummary } from '#lib/types.js';
 
 	interface Props {
 		project_id: string;
@@ -49,32 +34,13 @@
 		header: IssueSummary;
 		/** The full issue once it has loaded. */
 		issue: IssueDetail | undefined;
-		missions?: Promise<MissionState>;
-		tackle_enabled?: boolean;
-		comment_enabled?: boolean;
 		/** `page` gets the big title; `pane` is the parade's reading pane. */
 		variant?: 'page' | 'pane';
 		/** Rendered at the start of the chip line (breadcrumb, open-in-page link). */
 		lead?: Snippet;
 	}
 
-	let {
-		project_id,
-		header,
-		issue,
-		missions,
-		tackle_enabled = false,
-		comment_enabled = false,
-		variant = 'page',
-		lead
-	}: Props = $props();
-
-	const agent = $derived(agentAvailability(statusSnapshot(), currentProject()?.allow));
-	/** Shown whenever a runner has ralph; the dialog explains a refusal. */
-	const loop_visible = $derived(
-		loopAvailability(statusSnapshot(), currentProject()?.allow, run_place.launchField().provider)
-			.visible
-	);
+	let { project_id, header, issue, variant = 'page', lead }: Props = $props();
 
 	/** The palette's Recent group lists the issues opened here. */
 	$effect(() => {
@@ -83,34 +49,10 @@
 		}
 	});
 
-	/**
-	 * Open the agent dialog on this issue.
-	 *
-	 * @param intent - Preselected intent.
-	 */
-	function askAgent(intent?: AgentIntent) {
-		app_state.openAgent({
-			project_id,
-			issue_id: header.id,
-			issue_title: header.title,
-			issue_type: header.issue_type,
-			...(intent === undefined ? {} : { intent })
-		});
-	}
-
-	/** Open the loop dialog on this issue. */
-	function runLoop() {
-		app_state.openLoop({
-			project_id,
-			issue: { id: header.id, title: header.title, issue_type: header.issue_type }
-		});
-	}
-
 	/** A table of contents earns its rail space only for a sectioned body. */
 	const TOC_MIN_ENTRIES = 3;
 
 	const pending = $derived(issue === undefined);
-	const closed = $derived(statusKey(header.status) === 'closed');
 	const toc = $derived(extractToc(issue?.description));
 	const ups = $derived(issue?.dependencies ?? []);
 	const downs = $derived(issue?.dependents ?? []);
@@ -182,50 +124,6 @@
 			{#each header.labels as label (label)}
 				<span class="tag">{label}</span>
 			{/each}
-			<span class="spacer"></span>
-			{#if agent.visible}
-				<span class="agent-acts">
-					{#if tackle_enabled && !closed}
-						<button
-							class="btn btn-sm btn-icon"
-							type="button"
-							aria-label="Tackle {header.id}"
-							aria-keyshortcuts={variant === 'page' ? 't' : undefined}
-							{@attach tip(
-								`Tackle: an agent claims and does the work${variant === 'page' ? ' (t)' : ''}`
-							)}
-							onclick={() => askAgent('tackle')}
-						>
-							<HammerIcon size={14} />
-						</button>
-					{/if}
-					{#if loop_visible && !closed}
-						<button
-							class="btn btn-sm btn-icon"
-							type="button"
-							aria-label="Run a loop on {header.id}"
-							aria-keyshortcuts={variant === 'page' ? 'L' : undefined}
-							{@attach tip(
-								`Run a loop: an agent works on it iteration after iteration${variant === 'page' ? ' (L)' : ''}`
-							)}
-							onclick={runLoop}
-						>
-							<ArrowsClockwiseIcon size={14} />
-						</button>
-					{/if}
-					<button
-						class="btn btn-sm btn-primary"
-						type="button"
-						aria-keyshortcuts="a"
-						{@attach tip('Discuss, elaborate, close or tackle with an agent (a)')}
-						onclick={() => askAgent()}
-					>
-						<RobotIcon size={14} aria-hidden="true" />
-						<span class="agent-lbl">Agent</span>
-						<kbd class="kbd agent-kbd" aria-hidden="true">a</kbd>
-					</button>
-				</span>
-			{/if}
 		</div>
 		<h1 class={variant === 'page' ? 'h1' : 'h2'}>{header.title}</h1>
 	</header>
@@ -336,27 +234,7 @@
 					</section>
 				{/if}
 
-				{#if missions}
-					{#await missions then state}
-						{#if state.error}
-							<section class="blk">
-								<div class="blk-hd"><span class="lbl caps">Agent threads</span></div>
-								<p class="hint">{state.error}</p>
-							</section>
-						{:else if state.missions.length > 0}
-							<section class="blk">
-								<div class="blk-hd">
-									<span class="lbl caps">Agent threads</span><span class="n"
-										>{state.missions.length}</span
-									>
-								</div>
-								<MissionsList missions={state.missions} compact />
-							</section>
-						{/if}
-					{/await}
-				{/if}
-
-				{#if issue.comments.length > 0 || comment_enabled}
+				{#if issue.comments.length > 0}
 					<section class="blk">
 						<div class="blk-hd">
 							<span class="lbl caps">Comments</span><span class="n">{issue.comments.length}</span>
@@ -377,13 +255,6 @@
 								</div>
 							</div>
 						{/each}
-						{#if comment_enabled}
-							<CommentComposer
-								{project_id}
-								issue_id={issue.id}
-								known_comment_ids={issue.comments.map((comment) => comment.id)}
-							/>
-						{/if}
 					</section>
 				{/if}
 			{/if}
@@ -407,26 +278,6 @@
 		gap: 6px;
 		margin-bottom: var(--s-2);
 		min-height: 28px;
-	}
-	.iv-line .spacer {
-		flex: 1;
-	}
-	.agent-acts {
-		display: inline-flex;
-		gap: 6px;
-		align-items: center;
-	}
-	.agent-kbd {
-		background: transparent;
-		border-color: color-mix(in srgb, var(--on-em) 35%, transparent);
-		color: var(--on-em);
-		padding: 0 4px;
-	}
-	@container (max-width: 420px) {
-		.agent-lbl,
-		.agent-kbd {
-			display: none;
-		}
 	}
 	.iv-id {
 		background: none;

@@ -14,7 +14,7 @@
  * bindings fires while a dialog or menu is open.
  */
 
-export type HotkeyGroup = 'General' | 'Go to' | 'Lists' | 'Issue' | 'Board' | 'Agent' | 'Todo list';
+export type HotkeyGroup = 'General' | 'Go to' | 'Lists' | 'Issue' | 'Board' | 'Todo list';
 
 export interface HotkeyBinding {
 	/** Alternatives; each is a space-separated sequence, e.g. `['j', 'ArrowDown']` or `['g i']`. */
@@ -151,15 +151,7 @@ export function overlayGroups(
 	scopes: readonly HotkeyScope[],
 	overlay_open: boolean
 ): { group: HotkeyGroup; bindings: HotkeyBinding[] }[] {
-	const order: HotkeyGroup[] = [
-		'General',
-		'Go to',
-		'Lists',
-		'Issue',
-		'Board',
-		'Agent',
-		'Todo list'
-	];
+	const order: HotkeyGroup[] = ['General', 'Go to', 'Lists', 'Issue', 'Board', 'Todo list'];
 	const seen = new Set<string>();
 	const picked: HotkeyBinding[] = [];
 	for (const scope of liveScopes(scopes, overlay_open)) {

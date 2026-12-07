@@ -2,11 +2,10 @@
 	/**
 	 * Change a saved view's name, description and spec from its page (ADR-0025
 	 * rule 1). A save is a new revision through `PATCH /api/views/<slug>`, the
-	 * kind of revision First Mate's `define_view` and the project page's
-	 * "Update view" also append, so the history shows every edit alike and any
+	 * kind of revision the project page's "Update view" also appends, so the history shows every edit alike and any
 	 * of them can be reverted. The filter choices are the project page's (`FILTER_*` in
 	 * `#lib/client/views.js`), plus whatever the view already holds that those
-	 * lack, so opening and saving never drops a value First Mate wrote. Only
+	 * lack, so opening and saving never drops a value an older revision held. Only
 	 * changed fields are sent, and an unchanged form cannot be saved, so the
 	 * history does not fill with copies.
 	 */

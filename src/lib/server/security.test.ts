@@ -19,7 +19,6 @@ import {
 	statusForErrorCode
 } from './security.js';
 import { DoltConnectionError, DoltError } from './dolt/client.js';
-import { DispatchError } from './dispatch/types.js';
 import { ProjectDiscoveryError } from './discovery.js';
 
 describe('parseHostname', () => {
@@ -315,20 +314,6 @@ describe('errorFromException', () => {
 				message:
 					'Remote project discovery is unavailable because the Dolt server cannot be reached.',
 				failure_kind: 'unreachable'
-			}
-		});
-	});
-
-	it('maps a DispatchError to its declared code and message', async () => {
-		const response = errorFromException(
-			new DispatchError('forbidden', 'Agent dispatch is not configured on this service.')
-		);
-
-		expect(response.status).toBe(403);
-		expect(await response.json()).toEqual({
-			error: {
-				code: 'forbidden',
-				message: 'Agent dispatch is not configured on this service.'
 			}
 		});
 	});

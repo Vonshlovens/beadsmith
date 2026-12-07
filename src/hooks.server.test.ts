@@ -11,7 +11,7 @@ import {
 	resetCloudflareAccessVerifier,
 	setCloudflareAccessVerifierForTest
 } from '#lib/server/cloudflare-access.js';
-import { setDispatchPolicyStore, setStateStore, type StateStore } from '#lib/server/state/db.js';
+import { setStateStore, type StateStore } from '#lib/server/state/db.js';
 
 interface EventOptions {
 	path?: string;
@@ -133,23 +133,6 @@ function stubStateStore(theme: string | undefined): void {
 		getSetting: async (key: string) => (key === 'ui.theme' ? stored_theme : undefined),
 		setSetting: async () => {}
 	} as unknown as StateStore);
-	setDispatchPolicyStore({
-		async getArmed() {
-			return true;
-		},
-		async setArmed() {
-			return;
-		},
-		async getAllow() {
-			return { file: true, tackle: true };
-		},
-		async listAllows() {
-			return {};
-		},
-		async putAllow() {
-			return;
-		}
-	});
 }
 
 /** Session ids the fake account service treats as a signed-in admin. */
@@ -342,33 +325,9 @@ describe('session gate', () => {
 		expect(response.status).toBe(401);
 	});
 
-	it('rejects a console map write without a session', async () => {
+	it('rejects a console write without a session', async () => {
 		const { event } = makeEvent({
-			path: '/api/console/projects/d_beads_web/tackle-map',
-			method: 'PUT',
-			csrf: '1'
-		});
-
-		const response = await handle({ event, resolve: resolveOk });
-
-		expect(response.status).toBe(401);
-	});
-
-	it('rejects a console File checkout write without a session', async () => {
-		const { event } = makeEvent({
-			path: '/api/console/projects/d_beads_web/file-map',
-			method: 'PUT',
-			csrf: '1'
-		});
-
-		const response = await handle({ event, resolve: resolveOk });
-
-		expect(response.status).toBe(401);
-	});
-
-	it('rejects a console arm write without a session', async () => {
-		const { event } = makeEvent({
-			path: '/api/console/dispatch',
+			path: '/api/console/backups',
 			method: 'PUT',
 			csrf: '1'
 		});
@@ -773,10 +732,10 @@ describe('Cloudflare Access gate', () => {
 			expect(event.locals.session_id).toBe('');
 		});
 
-		it('keeps mutating /api closed without a session, including theme and dispatch', async () => {
+		it('keeps mutating /api closed without a session, including theme and todos', async () => {
 			configureAccessWithToken();
 			acceptServiceToken();
-			for (const path of ['/api/settings/theme', '/api/projects/d_beads_web/dispatch']) {
+			for (const path of ['/api/settings/theme', '/api/todos']) {
 				const { event, cookies_set } = makeEvent({
 					host: 'beads.example.com',
 					path,
