@@ -54,7 +54,7 @@
 		"better-auth": "^1.7.10",
 		"bits-ui": "^2.18.1",
 		"clsx": "^2.1.1",
-		"dompurify": "^3.4.13",
+		"dompurify": "^3.5.0",
 		"drizzle-orm": "^0.45.2",
 		"e2b": "2.62.1",
 		"marked": "^18.0.7",
