@@ -68,7 +68,7 @@ own license file inside the package.
 | dequal | 2.0.3 | MIT |
 | detect-libc | 2.0.2 | Apache-2.0 |
 | devalue | 5.9.4 | MIT |
-| dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | drizzle-orm | 0.45.4 | Apache-2.0 |
 | esm-env | 1.2.2 | MIT |
 | esrap | 2.4.0 | MIT |
@@ -117,7 +117,7 @@ own license file inside the package.
 | tslib | 2.8.1 | 0BSD |
 | tw-animate-css | 1.4.0 | MIT |
 | undici-types | 8.9.0 | MIT |
-| ws | 8.22.0 | MIT |
+| ws | 8.23.2 | MIT |
 | zimmerframe | 1.1.5 | MIT |
 | zod | 4.6.7 | MIT |
 
@@ -1347,7 +1347,7 @@ limitations under the License.
    limitations under the License.
 ```
 
-## dompurify@3.4.17 ((MPL-2.0 OR Apache-2.0))
+## dompurify@3.5.1 ((MPL-2.0 OR Apache-2.0))
 
 ```text
 

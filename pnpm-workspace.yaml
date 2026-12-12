@@ -9,6 +9,8 @@ minimumReleaseAge: 4320
 overrides:
   esbuild: 0.28.1
   vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+  # GHSA-37g9-w4hg-h9qr: @libsql/isomorphic-ws still pins ws 8.22.
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
 
 # Dependency install scripts run only when listed here. esbuild's checks that
 # its platform binary matches (drizzle-kit and tsx use it at dev time).
