@@ -12,7 +12,7 @@ accepted. Supersedes [0006](./0006-durable-agent-dispatch.md),
 [0020](./0020-first-mate-crew-tools.md),
 [0021](./0021-hc-terminal-runtime.md),
 [0022](./0022-underclass-model-gateway.md),
-[0023](./0023-forge-chat-isolation.md) and
+[0023](./0023-runner-chat-isolation.md) and
 [0024](./0024-first-mate-memory-and-context.md). Narrows
 [0025](./0025-grown-capabilities.md) to saved views, and
 [0004](./0004-service-local-sqlite.md) to settings, backups, todos, accounts
@@ -22,8 +22,8 @@ and views.
 
 Beadsmith grew an agent platform inside the web process: First Mate chats, a
 dispatch queue with File, Tackle, comment and loop missions, automations,
-hosted E2B sandboxes (Sand), a self-hosted Firecracker runner on the fleet
-host forge with an Underclass model pool, an hc terminal runtime with an
+hosted E2B sandboxes (Sand), a self-hosted Firecracker runner on a second
+fleet host with an Underclass model pool, an hc terminal runtime with an
 admin terminal relay, crew tools, and model-written catalog surfaces and
 sandboxed apps. Each piece needed its own credentials, network paths and
 failure handling, and together they made up most of the code, configuration
@@ -42,6 +42,11 @@ backups and accounts in `state.db`, and runs on the maintainer's VPS host
 `beads`. It hosts no agent, chat, sandbox, model credential, runner or
 terminal.
 
+**The repository declares one machine: `beads`.** `fleet/`, the flake's
+`nixosConfigurations`, `.sops.yaml` and the operations docs describe only
+the host that runs Beadsmith. Other machines, including any that run agent
+threads, are configured and operated outside this repository.
+
 Removed with this decision:
 
 - First Mate chats, crew tools, memory and meta folder; the ⌘K command
@@ -52,8 +57,9 @@ Removed with this decision:
 - Sand (E2B), the mate runner, the hc terminal runtime and admin terminal
   relay, the Underclass model pool in the console.
 - Catalog surfaces, sandboxed apps and Change this. Saved views stay.
-- On forge: the `mate` microVM guest, its runtime, model proxy, Underclass
-  and `forge.yaml`. forge stays a plain NixOS host.
+- The second fleet host: its `mate` microVM guest, runtime, model proxy,
+  Underclass, NixOS configuration, flake output, host check, age recipient
+  and runbook.
 
 **Future agent providers** will be added as a new decision, as user-added
 providers whose API starts an agent thread, offered as "Start with …" and
@@ -76,8 +82,8 @@ Beads with `bd` in its own environment, as before.
 - The `.agents/skills/{file,tackle,comment,discuss}` skills are no longer
   launched by Beadsmith. They stay in the repository as the likely prompts
   for future providers.
-- forge can become a plain agent runner host later without undoing anything
-  here.
+- A machine that runs agent threads for a future provider needs nothing from
+  this repository; its configuration lives with that machine.
 
 Where a provider will plug in:
 
@@ -107,6 +113,10 @@ not need. Starting a thread and linking to it is simpler.
 The removal is the `v2` branch's first commit. Configuration that existed
 only for removed pieces is gone from `.env.example`, `docs/configuration.md`,
 `nix/modules/beadsmith.nix`, `fleet/hosts/beads/` and
-`fleet/secrets/README.md`; the dependencies `e2b`, `@xterm/xterm` and
+`fleet/secrets/README.md`. The second host's directory under `fleet/hosts/`,
+its `nixosConfigurations` entry and toplevel check, and its `.sops.yaml`
+recipient are gone too; secrets already encrypted in `fleet/secrets/beads.yaml`
+for the mate runner and E2B stay until an operator with the admin key runs
+`sops unset` on them; the dependencies `e2b`, `@xterm/xterm` and
 `@xterm/addon-fit` are gone from `package.json`. See the current
 architecture in [`../README.md`](../README.md).

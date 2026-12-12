@@ -12,8 +12,8 @@ model access only") for chats on the `e2b` runner. Builds on
 [0006](./0006-durable-agent-dispatch.md) (missions),
 [0015](./0015-scoped-agent-sandboxes.md) (keys outside the sandbox) and the
 todo list in [0004](./0004-service-local-sqlite.md)'s state store. Leaves
-[0016](./0016-first-mate-worker-runtime.md) (the forge guest) unchanged; a
-later runtime, such as forge replacing Sand, plugs into the same tool module.
+[0016](./0016-first-mate-worker-runtime.md) (the runner guest) unchanged; a
+later runtime, such as the runner host replacing Sand, plugs into the same tool module.
 
 ## Context
 
@@ -50,7 +50,7 @@ over the E2B process channel.
    each tool once (name, input schema, handler) over the existing server
    modules, and an MCP JSON-RPC handler (`initialize`, `tools/list`,
    `tools/call`) over that list. No transport code lives there, so the same
-   module can later serve the forge guest, a hosted MCP endpoint, or a
+   module can later serve the runner guest, a hosted MCP endpoint, or a
    replacement runtime.
 2. **The bridge carries no authority of its own.** When the runner starts or
    resumes a chat's sandbox, it writes a small relay script and an MCP config
@@ -82,7 +82,7 @@ over the E2B process channel.
    names the operation, project and issue in its result and in the chat UI.
    Per-chat rate limits cap launches, and the existing idempotency keys stop
    a retried tool call from launching twice.
-7. **Sand only, for now.** The `remote` runner (forge guest) keeps its own
+7. **Sand only, for now.** The `remote` runner (runner guest) keeps its own
    setup. When the guest or a successor runtime wants crew tools, it gets a
    transport for the same module, not a second tool implementation.
 

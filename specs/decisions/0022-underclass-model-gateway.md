@@ -9,7 +9,7 @@ The record below is kept as history.
 
 Was: accepted. Records how Beadsmith uses
 [Underclass](https://github.com/ghuntley/underclass), which
-[0016](./0016-first-mate-worker-runtime.md) already runs on forge behind the
+[0016](./0016-first-mate-worker-runtime.md) already runs on the runner host behind the
 guest's key-injecting filter. Keeps rule 6 of
 [0015](./0015-scoped-agent-sandboxes.md) as written and leaves Sand's model
 path from [0018](./0018-sand-e2b-sandboxes.md) unchanged.
@@ -27,10 +27,10 @@ and `/admin/api/*`. Its Anthropic surface serves only the official Claude
 Code client and swaps that client's bearer for the pooled subscription
 credential.
 
-On forge it already runs from its flake's NixOS module, bound to loopback,
+On the runner host it already runs from its flake's NixOS module, bound to loopback,
 with both credentials from sops through systemd credentials
-(`fleet/hosts/forge/runtime.nix`). The `mate` guest reaches it through
-`fleet/hosts/forge/model-proxy.mjs`, a filter on the guest's host address
+(`runtime.nix`). The `mate` guest reaches it through
+`model-proxy.mjs`, a filter on the guest's host address
 that admits only `POST /v1/messages` and `/v1/messages/count_tokens`, drops
 every other header, and replaces the guest's placeholder bearer with the
 proxy key. Sand chats and missions do not use the pool: E2B's egress adds a
@@ -59,10 +59,10 @@ Underclass is the one model gateway for agents on the self-hosted runner,
 and Beadsmith reads it as an admin console. No sandbox reaches its listener,
 and no sandbox holds its keys.
 
-1. **It runs on the forge host, from its own flake.** The flake input and
+1. **It runs on the runner host, from its own flake.** The flake input and
    `services.underclass` stay as they are, bound to `127.0.0.1` only. The
    proxy key and UI token are sops secrets (`underclass-proxy-key`,
-   `underclass-ui-token` in `fleet/secrets/forge.yaml`), delivered as
+   `underclass-ui-token` in the runner host's secrets file), delivered as
    systemd credentials; neither is generated at deploy time or written to the
    Nix store. Underclass's listener is never bound to a guest-facing,
    LAN or tailnet address, and its UI is never published (no Funnel, no
@@ -87,15 +87,15 @@ and no sandbox holds its keys.
      and the agent can use the pool, within the filter's rules, while the
      guest runs, but cannot read, print or copy either.
    - nftables keeps admitting from each guest's tap only that guest's filter
-     port on its host address (`fleet/hosts/forge/microvms.nix`). A future
-     forge guest gets its own filter listener on its own host address.
+     port on its host address (`microvms.nix`). A future
+     runner guest gets its own filter listener on its own host address.
 
 3. **Sand keeps E2B's egress injection.** Sand sandboxes keep receiving a
    direct Anthropic credential from E2B's egress proxy (0018 rule 3); they do
    not use the pool. Reaching Underclass from Sand would mean exposing a
    filter on the tailnet to E2B-hosted nodes, joining Sand chats to the
    tailnet (0018 rule 5 keeps them off it), granting `tag:beads-sandbox` a
-   port on forge, and, because tailnet traffic does not pass E2B's egress
+   port on the runner host, and, because tailnet traffic does not pass E2B's egress
    proxy, either putting the proxy key inside every Sand sandbox or running
    our own injecting filter on the tailnet for them. That is a new network
    path from hosted sandboxes into the operator's own host for a gain in
@@ -108,7 +108,7 @@ and no sandbox holds its keys.
      token is read from the file like every other Beadsmith secret, sent only
      as the bearer to that origin, and never reaches the browser, `state.db`,
      logs or error messages.
-   - Transport: forge publishes Underclass's loopback listener on a
+   - Transport: the runner host publishes Underclass's loopback listener on a
      dedicated tailnet HTTPS port with `tailscale serve` (not Funnel), as it
      does for the mate runner, and the tailnet policy lets only the Beadsmith
      host reach that port. This exposes Underclass to one tailnet node, never
@@ -157,7 +157,7 @@ handles the credentials. The same risk already applied to Sand's injected
 subscription token (0018).
 
 The guest's environment does not change: placeholder token, base URL on its
-host address. Pool routing, stickiness and fail-fast apply to every forge
+host address. Pool routing, stickiness and fail-fast apply to every runner
 turn; Sand turns are outside the pool's accounting.
 
 Codex in the guest needs one reviewed widening of the filter, not a new
@@ -180,21 +180,21 @@ out of the sandbox.
 Puts the proxy key in the guest for no gain over injection.
 
 **Reach Underclass from Sand over the tailnet.** See rule 3: a new path from
-hosted sandboxes into forge, for pooling only.
+hosted sandboxes into the runner host, for pooling only.
 
-**Let the forge runner relay Underclass's admin API.** Keeps the UI token
-on forge, but makes the runner, whose contract is chats, an admin proxy for
+**Let the host runner relay Underclass's admin API.** Keeps the UI token
+on the runner host, but makes the runner, whose contract is chats, an admin proxy for
 the pool with its own allowlist to keep in step with Underclass. The tailnet
 grant gives the same reach with one fewer hop.
 
 ## Implementation notes
 
-Shipped before this record: Underclass on forge
-([`runtime.nix`](../../fleet/hosts/forge/runtime.nix)), the filter
-([`model-proxy.mjs`](../../fleet/hosts/forge/model-proxy.mjs) and its
+Shipped before this record: Underclass on the runner host
+(`runtime.nix`), the filter
+(`model-proxy.mjs` and its
 tests) and the guest firewall
-([`microvms.nix`](../../fleet/hosts/forge/microvms.nix)).
-[Operations](../../docs/operations/host-forge.md) has account enrollment.
+(`microvms.nix`).
+Operations (the runner host runbook, removed in v2) has account enrollment.
 
 Planned, each in its own change:
 
@@ -210,11 +210,11 @@ Planned, each in its own change:
   id, not their email. Underclass's refusals become fixed codes, since its
   messages can carry upstream text; a refused reset Underclass would accept
   with `force` offers a second, forced confirmation;
-- forge's tailnet HTTPS route to Underclass for the Beadsmith host, the
+- the runner host's tailnet HTTPS route to Underclass for the Beadsmith host, the
   production secrets by name, and the operator check in
-  `docs/operations/host-forge.md`: shipped as
+  the runner host runbook: shipped as
   `underclass-tailnet-serve.service` in
-  [`runtime.nix`](../../fleet/hosts/forge/runtime.nix), Serve on tailnet
+  `runtime.nix`, Serve on tailnet
   HTTPS port 10000 (8443 is already the guest filter's port on the host
   link). The secrets are named in
   [`fleet/secrets/README.md`](../../fleet/secrets/README.md); host beads

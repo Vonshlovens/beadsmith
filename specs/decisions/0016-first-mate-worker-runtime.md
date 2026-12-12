@@ -42,7 +42,7 @@ user's service manager is outside this cleanup guarantee. (Superseded by
 [0021](0021-hc-terminal-runtime.md): the CLI runs in a terminal of one hc
 core, a user service in the guest, and ending a chat kills its terminal;
 the per-launch transient service and supervisor are gone. Superseded again
-by [0023](0023-forge-chat-isolation.md): each chat now runs as its own Unix
+by [0023](0023-runner-chat-isolation.md): each chat now runs as its own Unix
 identity with a private home and its own hc core, which is a security
 boundary between chats.)
 
@@ -92,11 +92,11 @@ by a running agent. The initial instructions tell the agent those limits.
 
 ## Implementation notes
 
-See [`runtime.nix`](../../fleet/hosts/forge/runtime.nix),
-[`model-proxy.mjs`](../../fleet/hosts/forge/model-proxy.mjs),
-[`mate.nix`](../../fleet/hosts/forge/guests/mate.nix) and
+See `runtime.nix`,
+`model-proxy.mjs`,
+`mate.nix` and
 [`scripts/mate-runner.ts`](../../scripts/mate-runner.ts).
-[Operations](../../docs/operations/host-forge.md) describes credential handling,
+Operations (the runner host runbook, removed in v2) describes credential handling,
 onboarding, activation and rollback. Deployment and owner acceptance must be
 recorded separately from source implementation.
 

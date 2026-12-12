@@ -51,7 +51,8 @@ reality**. Search `src/` before treating a spec as implemented.
 - **One Nix toolchain** (`nix/overlay.nix`) feeds the devenv shell, the flake
   checks, a NixOS VM test and the published GHCR image; the maintainer's host
   (`fleet/`) and its sops secrets live in this public repo
-  ([ADR-0014](decisions/0014-public-repo-nix-and-fleet.md)).
+  ([ADR-0014](decisions/0014-public-repo-nix-and-fleet.md)). It is the only
+  machine the repository declares; others are configured outside it (0026).
 - A **native desktop client** on Rune in
   `desktop/` reads the same Dolt server directly with the web app's read
   contract and a SELECT-only account. It bypasses accounts and the project

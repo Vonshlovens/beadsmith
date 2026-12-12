@@ -10,7 +10,7 @@ The record below is kept as history.
 Was: accepted. Implements two planned pieces of
 [0015](./0015-scoped-agent-sandboxes.md): the terminal runtime provider and
 the admin terminal relay (rule 5). Amends
-[0016](./0016-first-mate-worker-runtime.md) (the forge guest runs Claude Code
+[0016](./0016-first-mate-worker-runtime.md) (the runner guest runs Claude Code
 in an hc terminal instead of a headless stream-json process) and
 [0018](./0018-sand-e2b-sandboxes.md) (Sand missions and chats do the same,
 and "no Sand terminal relay" is lifted). Leaves
@@ -21,7 +21,7 @@ one-shot missions and chats, not to the iterations ralph starts.
 ## Context
 
 Every agent Beadsmith starts today is a headless `claude -p --output-format
-stream-json` process: First Mate chats on the forge guest (0016, through the
+stream-json` process: First Mate chats on the runner guest (0016, through the
 mate runner over SSH), Sand chats and missions in E2B sandboxes (0018,
 through `sandbox/e2b/beadsmith-run` and the E2B process channel). Beadsmith
 maps the JSON lines onto the sanitized MissionEvent union, and that union is
@@ -51,16 +51,16 @@ account ([its security notes](https://github.com/herdrdev/herdr-core/blob/main/d
 That is acceptable inside a scoped sandbox and nowhere else (0015).
 
 The operator fixed the direction: hc everywhere, the same runtime for First
-Mate and repo workers, on the forge guest and in E2B. This record decides how.
+Mate and repo workers, on the runner guest and in E2B. This record decides how.
 
 ## Decision
 
 Every Beadsmith agent runs as an interactive CLI in an hc terminal inside its
-own sandbox or guest. Beadsmith (or, on forge, the host runner) is the only
+own sandbox or guest. Beadsmith (or, on the runner host, the host runner) is the only
 client of that hc core, and reaches it only through a byte channel it already
 controls.
 
-1. **hc stays inside the sandbox.** Each Sand sandbox and the forge guest runs
+1. **hc stays inside the sandbox.** Each Sand sandbox and the runner guest runs
    one hc core as the agent's unprivileged account (never root), on hc's
    default Unix socket in a 0700 directory. No hc port or socket is forwarded,
    published or bridged off the machine. The client side runs `hc connect`
@@ -69,7 +69,7 @@ controls.
      Beadsmith in-process through the E2B SDK, the same process channel the
      crew bridge uses (0020). E2B's traffic-token requirement on service URLs
      (0018) is untouched; hc opens no port for it to guard.
-   - **forge:** the host runner runs `ssh <guest> hc connect` with the pinned
+   - **Runner host:** the host runner runs `ssh <guest> hc connect` with the pinned
      host key and the host-held SSH key it uses today (0016). Beadsmith talks
      to the runner over its signed contract, never to the guest, and never
      holds the guest's SSH key.
@@ -133,7 +133,7 @@ controls.
      terminal stream; scrubbing cannot work on it, and rule 6 of 0015 is why
      it need not). It records each attach and each take-over with actor,
      chat or mission, mode and start and end time.
-   - On forge, the runner relays the attach over its signed contract; it adds
+   - On the runner host, the runner relays the attach over its signed contract; it adds
      no authority of its own and stores nothing either.
 
    The relay is separate from the MissionEvent stream, which stays the only
@@ -173,14 +173,14 @@ the bound 0015 accepted. The stored thread still scrubs it.
 
 Beadsmith gains a live shell on every sandbox it runs, through channels it
 already held: the E2B process channel already ran arbitrary commands there,
-and the forge runner already held the guest's SSH key. No new credential,
+and the host runner already held the guest's SSH key. No new credential,
 port or network path is created.
 
 Not doing: hc on personal devices or any machine Beadsmith did not start;
 an orchestrator holding hc connections to workers (0015 rejected it; First
 Mate still delegates through dispatch); showing the raw terminal to members;
 storing or replaying terminal bytes; harnesses other than Claude Code (the
-seam stays); a general sandbox registry (Sand sandboxes and the forge guest
+seam stays); a general sandbox registry (Sand sandboxes and the runner guest
 are operator-configured runners, as in 0018, and that registry stays a
 0015 target).
 
@@ -298,7 +298,7 @@ Shipped:
   stream instead of growing a buffer.
 - The terminal view (`src/lib/components/terminal-view.svelte`, xterm.js
   loaded on first open) in mission threads and First Mate chats, for admins
-  on runners whose `terminal` capability is set (Sand, and forge chats; the provider and
+  on runners whose `terminal` capability is set (Sand, and runner-host chats; the provider and
   chat-runner tables say which implement `attachTerminal`). Closed until
   asked; Watch follows the agent's grid; Take over is behind a confirm and
   hands back by re-attaching as a watcher. While taken over every key goes
@@ -307,11 +307,11 @@ Shipped:
   the same mode; a refusal or an exited program does not. State, SSE
   parsing and ordered input are `src/lib/client/terminal-relay.ts`.
 
-- (Amended by [0023](./0023-forge-chat-isolation.md): the forge guest now
+- (Amended by [0023](./0023-runner-chat-isolation.md): the runner guest now
   runs one hc core per chat, in a `mate-chat@` unit as that chat's own Unix
   user, and the runner reaches it through the guest's `mate-chat` helper;
   the shared `agent` account and `hc-core.service` below are gone.)
-- The forge guest's hc (`fleet/hosts/forge/guests/mate.nix`): the
+- The runner guest's hc (`mate.nix`): the
   overlay's `beadsmith-hc` from the shared pin, and one core per guest as
   `hc-core.service`, a user service of the lingering `agent` account,
   rather than the core `hc connect` would start inside the runner's SSH
@@ -324,10 +324,10 @@ Shipped:
   detaches into its own session lives until the core service stops (its
   cgroup holds every agent process). `agent-claude-first-run` merges the
   first-run answers into the agent's state on the volume. The live check
-  is `fleet/hosts/forge/guest-lifecycle.test.mjs`
-  ([host-forge.md](../../docs/operations/host-forge.md#guest-lifecycle-smoke-test)).
+  is `guest-lifecycle.test.mjs`
+  (the runner host runbook, removed in v2).
 
-- The relay on forge (rule 4's last point): mate runner contract v1 gains
+- The relay on the runner host (rule 4's last point): mate runner contract v1 gains
   a terminal attach (`POST /v1/mate/chats/{chat}/terminal`, an SSE stream
   of `open`, `output`, `resize` and `end`, and
   `POST …/terminal/{attach}` for a take-over's keystrokes and size;
@@ -337,7 +337,7 @@ Shipped:
   `attachHcTerminal` the Sand relay uses
   (`src/lib/server/terminal-relay/relay.ts`). It keeps nothing; Beadsmith
   authorizes and audits as for Sand, and the HTTP `MateRunner` implements
-  `attachTerminal` against it, so forge chats show the terminal view. The
+  `attachTerminal` against it, so runner-host chats show the terminal view. The
   contract stays version 1: the routes are additive, and an older runner's
   404 reads as unreachable.
 

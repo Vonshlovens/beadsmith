@@ -1,4 +1,4 @@
-# 0023. Each forge First Mate chat runs as its own Unix identity
+# 0023. Each self-hosted First Mate chat runs as its own Unix identity
 
 Date: 2026-11-13
 
@@ -9,13 +9,13 @@ The record below is kept as history.
 
 Was: accepted. Amends [0016](./0016-first-mate-worker-runtime.md) (one nonroot
 guest user for every chat) and [0021](./0021-hc-terminal-runtime.md) rule 1
-on forge (one hc core per guest, as the `agent` account's user service).
+on the runner host (one hc core per guest, as the `agent` account's user service).
 Sand is unchanged: each Sand chat already has an E2B sandbox of its own
 ([0018](./0018-sand-e2b-sandboxes.md)).
 
 ## Context
 
-The forge guest `mate` ran every First Mate chat as the same Unix user, with
+The runner guest `mate` ran every First Mate chat as the same Unix user, with
 one home, one working directory and one hc core. Claude Code keeps its
 transcripts, settings and history under that home, and the CLI runs with
 permission prompts bypassed. Beadsmith's HTTP routes keep chats to their
@@ -32,7 +32,7 @@ deleting a chat must remove what it left behind.
 
 ## Decision
 
-1. **One chat, one Unix identity.** Every forge chat runs in a systemd unit
+1. **One chat, one Unix identity.** Every runner-host chat runs in a systemd unit
    of its own in the guest, `mate-chat@<instance>.service`, whose instance is
    the first 24 hex digits of the SHA-256 of the chat's CLI session id. The
    unit uses `DynamicUser=`: its user `mc-<instance>` exists only while the
@@ -91,24 +91,24 @@ deleting a chat must remove what it left behind.
 - Idle chats keep a running hc core until they are deleted or the guest
   restarts; the runner's live-session limit counts CLIs, not cores.
 - Transcripts from before this change are in the old shared home, which no
-  chat sees. Existing forge chats start fresh sessions on their next
+  chat sees. Existing runner-host chats start fresh sessions on their next
   message; the operator can delete `/var/lib/agent/home` in the guest once
   it is no longer wanted.
-- Verification is live: `fleet/hosts/forge/guest-lifecycle.test.mjs` runs on
-  forge against the deployed guest and checks the lifecycle checks from
+- Verification is live: `guest-lifecycle.test.mjs` runs on
+  the runner host against the deployed guest and checks the lifecycle checks from
   0021 per chat, a second chat probing the first (read, write, socket,
   `/proc`, signal), a restart keeping a chat's home, and discard
-  ([host-forge.md](../../docs/operations/host-forge.md#guest-lifecycle-smoke-test)).
-  It passed on forge on 2026-11-14. There is no NixOS VM test of the guest.
+  (the runner host runbook, removed in v2).
+  It passed on the runner host on 2026-11-14. There is no NixOS VM test of the guest.
 
 ## Implementation
 
-- Guest: `fleet/hosts/forge/guests/mate.nix` (the `mate-chat@` unit, the
+- Guest: `mate.nix` (the `mate-chat@` unit, the
   `mate-chat` helper, the `chats` volume at `/var/lib/private`, root's
   forced runner key).
-- Host: `fleet/hosts/forge/runtime.nix` (`MATE_AGENT_SSH` is `root@` the
+- Host: `runtime.nix` (`MATE_AGENT_SSH` is `root@` the
   guest, `MATE_AGENT_CHAT_HOMES` replaces `MATE_AGENT_WORKDIR` and
-  `MATE_AGENT_CLAUDE_CONFIG`; `MATE_AGENT_HC` is no longer used on forge).
+  `MATE_AGENT_CLAUDE_CONFIG`; `MATE_AGENT_HC` is no longer used on the runner host).
   The runner's Nix source bundle now includes the terminal relay module it
   imports.
 - Runner: `src/lib/mate-runner/spawn.ts` (`sshArgs`, `sshConnector`,

@@ -29,8 +29,8 @@ edit an ADR on every conversation — see `.agents/skills/architecture/SKILL.md`
 | [0019](./0019-ralph-loops-and-automations.md) | **Superseded by 0026.** Ralph loops as missions; Beadsmith-owned automations |
 | [0020](./0020-first-mate-crew-tools.md) | **Superseded by 0026.** First Mate crew tools |
 | [0021](./0021-hc-terminal-runtime.md) | **Superseded by 0026.** hc terminal runtime and audited admin relay |
-| [0022](./0022-underclass-model-gateway.md) | **Superseded by 0026.** Underclass model gateway on forge |
-| [0023](./0023-forge-chat-isolation.md) | **Superseded by 0026.** Forge chat isolation |
+| [0022](./0022-underclass-model-gateway.md) | **Superseded by 0026.** Underclass model gateway on the runner host |
+| [0023](./0023-runner-chat-isolation.md) | **Superseded by 0026.** Runner-host chat isolation |
 | [0024](./0024-first-mate-memory-and-context.md) | **Superseded by 0026.** First Mate memory and context |
 | [0025](./0025-grown-capabilities.md) | Saved views as revisioned data in `state.db`, run as the viewer; members see only admin-published revisions (surfaces and apps removed by 0026) |
 | [0026](./0026-v2-control-plane-without-in-app-ai.md) | v2: Beadsmith is only the control plane; no in-app AI, dispatch, sandboxes or runners; future agent providers start threads through their APIs |

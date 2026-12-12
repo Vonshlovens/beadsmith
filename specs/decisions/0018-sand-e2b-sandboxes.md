@@ -16,7 +16,7 @@ First Mate runtime.
 ## Context
 
 Every agent Beadsmith starts ran on one self-hosted machine: First Mate
-chats on the forge host's Firecracker guest (0016), and dispatch through
+chats on the runner host's Firecracker guest (0016), and dispatch through
 whatever webhook runner was configured. When that machine or its network is
 down, First Mate and every File, Tackle, comment and discuss button stop
 working. A dedicated KVM host is also the expensive part of running
@@ -68,7 +68,7 @@ let one admin choice in First Mate ("Runs on") pick where new work goes.
    nothing else. The sandbox holds the project's own Dolt account, with
    rights on that database only, from an operator file; a project without
    one cannot launch on Sand.
-5. **Sand chats match the forge guest.** Model access only: no tailnet, Dolt
+5. **Sand chats match the runner guest.** Model access only: no tailnet, Dolt
    or repository access, the same standing instructions. (Amended by
    [0020](./0020-first-mate-crew-tools.md): Sand chats get crew tools over
    the E2B process channel and their own standing instructions; still no

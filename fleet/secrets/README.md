@@ -15,7 +15,6 @@ for why this lives in a public repository.
 | ------------ | ------------------------------------------------------------------------ | ------------------------------------------------ |
 | `admin`      | the operator's password manager and `~/.config/sops/age/keys.txt`        | `beads.yaml`, `fleet-addresses.yaml`, `beads-backup.yaml` |
 | `host_beads` | `/var/lib/sops-nix/key.txt` on host `beads` (placed at install), and the password manager | the same three files                             |
-| `host_forge` | `/var/lib/sops-nix/key.txt` on host `forge`, and the password manager    | nothing yet; kept for host forge's future secrets |
 | `vm_test`    | [`vm-test.agekey`](vm-test.agekey), committed on purpose                 | `vm-test.yaml` only                              |
 
 If a private key leaks, every value it can decrypt, in every past revision,

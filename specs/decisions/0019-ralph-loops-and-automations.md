@@ -34,7 +34,7 @@ daily triage comment. Beadsmith has no notion of either.
 Forces:
 
 - Beadsmith's own host runs no agents (it is a small VPS). Agents run on the
-  runners: Sand sandboxes (0018) and the forge guest (0016).
+  runners: Sand sandboxes (0018) and the runner guest (0016).
 - Every agent runs in an hc terminal inside its sandbox, and Beadsmith reaches
   that sandbox only through a channel it already controls; no port leaves the
   sandbox (0021 rule 1, 0015).
@@ -56,9 +56,9 @@ We will run ralph loops as Beadsmith missions inside the existing runners,
 with ralph in the sandbox's hc terminal, and run schedules from Beadsmith.
 
 1. **ralph is a loop runtime inside a runner, not a new place to run.** A
-   loop runs where any mission runs: a Sand sandbox of its own, or the forge
+   loop runs where any mission runs: a Sand sandbox of its own, or the runner
    guest, picked like any mission's runner. ralph is installed in the Sand
-   template and the forge guest from its public repository, pinned to a
+   template and the runner guest from its public repository, pinned to a
    commit (with the Nix hash), in one pin file that both
    `sandbox/e2b/build-template.ts` and `nix/overlay.nix` read, as hc is
    pinned (0021 rule 5). Beadsmith never vendors or redistributes it, and the
@@ -83,7 +83,7 @@ with ralph in the sandbox's hc terminal, and run schedules from Beadsmith.
    shell, which is why it needs no token there (the reasoning 0021 gives for
    hc). Beadsmith calls a fixed allowlist of `/v1` routes over the channel it
    already holds: on Sand, commands over the E2B process channel against
-   loopback; on forge, the runner relays the same allowlist over its signed
+   loopback; on the runner host, the runner relays the same allowlist over its signed
    contract and SSH. The allowlist is run detail, iterations, report, the
    run's event stream (resumed by `Last-Event-ID`), steer, and stop
    (graceful or now). Beadsmith never forwards browser paths to ralph and
@@ -124,7 +124,7 @@ with ralph in the sandbox's hc terminal, and run schedules from Beadsmith.
    `.ralph/ralph.toml` to fake it. Adding a sign waits for ralph's sign
    route, and a sign belongs in the repository's committed prompts anyway,
    where a destroyed sandbox cannot lose it. Isolation: a Sand loop has a
-   sandbox to itself; on the shared forge guest Beadsmith runs at most one
+   sandbox to itself; on the shared runner guest Beadsmith runs at most one
    loop per repository checkout until ralph has worktree isolation.
 
 7. **Beadsmith owns schedules.** An automation is a dispatch template (any
@@ -162,7 +162,7 @@ mission says so.
 A Sand loop is bounded by E2B's session limits and loses unpushed commits if
 its sandbox is lost; how and when a loop pushes is for the Sand loop work to
 settle, within 0018's credential rules (nothing new enters the sandbox but the
-project's scoped Dolt account). Loops on forge wait for the guest's scoped
+project's scoped Dolt account). Loops on the runner host wait for the guest's scoped
 Beads and repository access (0015's target; 0016 gives the guest neither
 today).
 
@@ -199,7 +199,7 @@ policy, need a long-lived machine, and are invisible to Beadsmith.
 
 Nothing ships with this record. Planned, each in its own change:
 
-- the ralph pin file and ralph in the Sand template and forge guest, beside
+- the ralph pin file and ralph in the Sand template and runner guest, beside
   hc's pin (`sandbox/e2b/build-template.ts`, `nix/overlay.nix`);
 - the ralph `/v1` client and event mapping, under
   `src/lib/server/dispatch/`, tested against a fake `ralph serve`.
@@ -226,7 +226,7 @@ Nothing ships with this record. Planned, each in its own change:
   (`launchLoop`), with ralph's pin in `nix/ralph.json` (repository and
   commit; ralph runs from source on the template's Node, its dependencies
   from its own lockfile). The Nix hash joins the pin when `nix/overlay.nix`
-  first builds ralph, for the forge guest; the overlay does not read the
+  first builds ralph, for the runner guest; the overlay does not read the
   pin yet. Beadsmith starts two hc terminals in the checkout, `ralph serve
   --no-web` and `ralph <mode> --name bdx-<mode>-<id> --no-observer …`, and
   reaches `/v1` with curl to loopback over the E2B process channel

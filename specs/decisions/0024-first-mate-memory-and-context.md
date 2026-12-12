@@ -13,7 +13,7 @@ Beadsmith) and [0004](./0004-service-local-sqlite.md)
 (app-owned rows live in `state.db`). Leaves the runners of
 [0016](./0016-first-mate-worker-runtime.md),
 [0018](./0018-sand-e2b-sandboxes.md) and
-[0023](./0023-forge-chat-isolation.md) unchanged.
+[0023](./0023-runner-chat-isolation.md) unchanged.
 
 ## Context
 
@@ -29,7 +29,7 @@ the agent learns lives in that one transcript:
   works are relearned in every chat. Deleting a chat deletes them.
 - **Files live where the runner puts them.** On Sand a chat's files are in
   its E2B sandbox (`/home/user/mate`), which pauses and can be lost or
-  recreated; on forge they are on one chat's home in one laptop's guest.
+  recreated; on the runner host they are on one chat's home in one guest.
   Neither is a durable place for a workspace that should span chats, and
   each runner would need its own answer.
 - **Beads must stay the work tracker.** Whatever First Mate keeps for itself
@@ -52,7 +52,7 @@ accounts, and giving the chat sandbox any new credential or network path.
    module (0020 rule 1) remember, recall, update and forget memories, and
    list, read, write, move and delete meta files, acting as the chat's
    owner. No transport-specific code: any runner with a crew-tool transport
-   gets them, which today is Sand, and forge once it has one.
+   gets them, which today is Sand, and the runner host once it has one.
 3. **Memories are small, single facts with a scope.** A memory is a short
    text (bounded, a few hundred characters) under a key unique per owner,
    with exactly one scope: `owner` (about the captain, always relevant),
@@ -124,7 +124,7 @@ message saying what to do, never truncated.
 ## Consequences
 
 First Mate keeps a small, current head and a durable memory, and neither
-depends on which runner a chat is on. Choosing Sand or forge as First Mate's
+depends on which runner a chat is on. Choosing Sand or the runner host as First Mate's
 home becomes a question of cost, reachability and crew tools, not of where
 its memory lives.
 
@@ -137,7 +137,7 @@ A carry-over note is lossy by design. The full transcript stays in the runner's
 event log and Beadsmith's chat log for the captain, but the agent no longer
 carries it. The threshold and the carry-over prompt need evals.
 
-Forge chats get the sliding window (it is in the runner core) but not
+Runner-host chats get the sliding window (it is in the runner core) but not
 memory or the meta folder until the remote runner has a crew-tool
 transport.
 

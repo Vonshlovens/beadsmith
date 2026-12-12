@@ -190,8 +190,8 @@ missions and chats in E2B sandboxes with keys added by E2B's egress (rule 6)
 and missions on the tailnet under their own tag (rule 3). Beadsmith still
 holds no terminal connection to any sandbox.
 
-The first sandbox VM is `mate` on the fleet host `forge`
-([`fleet/hosts/forge/microvms.nix`](../../fleet/hosts/forge/microvms.nix)),
+The first sandbox VM is `mate` on the fleet's runner host
+(`microvms.nix`),
 a Firecracker microVM (microvm.nix) meant to become the beads sandbox. It
 has a routed tap of its own, no bridge; a host nftables table drops its
 traffic to private, tailnet, link-local and other guests' addresses and to
@@ -227,10 +227,10 @@ dispatch, Dolt access, or terminal relay.
 
 [ADR-0021](0021-hc-terminal-runtime.md) decides the terminal runtime
 (herdr-core, inside each sandbox, reached only over the sandbox's own process
-channel or the forge runner's SSH) and the relay (a console route keyed by
+channel or the host runner's SSH) and the relay (a console route keyed by
 chat or mission, watch by default, audited take-over). It covers the
 "`AgentProvider` over a terminal runtime" and "relay route" pieces above for
-Sand and the forge guest; the sandbox registry stays planned.
+Sand and the runner guest; the sandbox registry stays planned.
 
 Dispatch prompts fence every piece of user-authored text (issue title and
 description, File notes and hints, comment bodies, discuss and follow-up
