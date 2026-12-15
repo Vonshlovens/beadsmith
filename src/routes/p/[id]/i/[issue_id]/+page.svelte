@@ -5,7 +5,7 @@
 	 * breadcrumb and the streamed-load plumbing.
 	 */
 	import { tip } from '#lib/client/tooltip.js';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import IssueDetailView from '#lib/components/issue-detail-view.svelte';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
@@ -66,8 +66,23 @@
 	const issue = $derived(from_load ?? detail);
 	const header = $derived(issue ?? hint);
 	const project = $derived(currentProject());
+	let origin_list = $state<string | null>(null);
+	afterNavigate(({ from, type }) => {
+		// A direct drill-down has a history entry with the list's scroll snapshot.
+		origin_list =
+			(type === 'link' || type === 'goto') && from?.url.pathname === `/p/${data.project_id}`
+				? from.url.pathname + from.url.search
+				: null;
+	});
+
+	function returnToList() {
+		if (origin_list) history.back();
+		else void goto(back_href);
+	}
+
 	/** The list this issue was opened from, in the view the reader left it in. */
 	const back_href = $derived.by(() => {
+		if (origin_list) return origin_list;
 		let stored: string | null = null;
 		try {
 			stored =
@@ -90,7 +105,7 @@
 			keys: ['Escape'],
 			label: 'Back to the list',
 			group: 'Issue',
-			run: () => void goto(back_href)
+			run: returnToList
 		},
 		{
 			keys: ['y'],
@@ -119,8 +134,15 @@
 		<IssueDetailView project_id={data.project_id} {header} {issue}>
 			{#snippet lead()}
 				<nav class="crumb" aria-label="Breadcrumb">
-					<a href={back_href} {@attach tip('Back to the list (esc)')}
-						>← {project?.name ?? 'Issues'}</a
+					<a
+						href={back_href}
+						onclick={(event) => {
+							if (!origin_list || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+								return;
+							event.preventDefault();
+							returnToList();
+						}}
+						{@attach tip('Back to the list (esc)')}>← {project?.name ?? 'Issues'}</a
 					>
 				</nav>
 			{/snippet}
@@ -137,7 +159,12 @@
 		margin-right: var(--s-2);
 	}
 	.crumb a {
-		color: var(--tx-dim);
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		font-size: var(--t-base);
+		font-weight: 600;
+		color: var(--em-300);
 	}
 	.crumb a:hover {
 		color: var(--tx-hi);

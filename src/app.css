@@ -60,24 +60,23 @@
    ========================================================================= */
 :root {
 	--void: #a39a8c;
-	--bg: #ebe4d8;
-	--s1: #e6dfd2;
-	--s2: #e2dacc;
-	--s3: #dcd3c4;
-	--s4: #d5cbba;
-	--s5: #c9bead;
+	--bg: #fffefa;
+	--s1: #f7f5f0;
+	--s2: #f2efe9;
+	--s3: #eae6de;
+	--s4: #e2ddd3;
+	--s5: #d5cdc0;
 
-	--line: #d2c8b7;
-	--line-2: #b8ac98;
-	--line-3: #8a8174;
-	/* The website's 2px ink rule, for the few edges that frame the page. */
-	--rule: #1f1a15;
+	--line: #e8e4dc;
+	--line-2: #d5d0c6;
+	--line-3: #948c81;
+	--rule: #ded8ce;
 
 	--tx-hi: #1f1a15;
 	--tx: #2b251f;
 	--tx-mid: #4f4943;
 	--tx-dim: #665f57;
-	--tx-faint: #8a8174;
+	--tx-faint: #736c63;
 
 	/* The red mark. 700 a faint accent hairline, 600 a resting fill, 500 the
 	   signature, 400 links, 300 accent text on a wash. */
@@ -152,9 +151,9 @@
 	--s-7: 48px;
 	--s-8: 64px;
 
-	--r-1: 2px;
-	--r-2: 3px;
-	--r-3: 4px;
+	--r-1: 6px;
+	--r-2: 9px;
+	--r-3: 12px;
 
 	--rail-w: 216px;
 	--rail-w-collapsed: 56px;
@@ -224,7 +223,7 @@
 	--tx: #d8d2c7;
 	--tx-mid: #b2ada4;
 	--tx-dim: #8f8a82;
-	--tx-faint: #67635d;
+	--tx-faint: #97928a;
 
 	--em-700: #6d0f1c;
 	--em-600: #b81a2f;
@@ -862,7 +861,7 @@
 		height: var(--topbar-h);
 		flex: none;
 		background: var(--bg);
-		border-bottom: 2px solid var(--rule);
+		border-bottom: 1px solid var(--line-2);
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
@@ -888,7 +887,7 @@
 	.sidebar {
 		width: var(--rail-w);
 		flex: none;
-		background: var(--bg);
+		background: var(--s1);
 		border-right: 1px solid var(--line);
 		display: flex;
 		flex-direction: column;
@@ -1034,9 +1033,9 @@
 		margin-left: 4px;
 	}
 	.nav-item.is-active {
-		color: var(--tx-hi);
+		color: var(--em-300);
 		font-weight: 600;
-		background: var(--s3);
+		background: var(--em-wash-2);
 	}
 	.nav-item.is-active .nav-bead {
 		background: var(--em-500);
@@ -1606,6 +1605,7 @@
 	   step down through the text roles. */
 	.prio {
 		display: inline-flex;
+		font-family: var(--font-mono);
 		align-items: center;
 		height: 20px;
 		font-size: var(--t-xs);
@@ -1789,6 +1789,8 @@
 	}
 	.tbl .t-title {
 		color: var(--tx-hi);
+		font-weight: 550;
+		font-size: var(--t-base);
 		max-width: 0;
 		width: 45%;
 		overflow: hidden;
@@ -2166,10 +2168,11 @@
 		.stat {
 			padding: 0 6px;
 		}
-		/* Room for the Recent changes button: the switcher keeps its bead and
-		   the start of the name. */
 		.topbar .switcher {
-			max-width: 108px;
+			min-width: 0;
+			flex-shrink: 1;
+			max-width: 42vw;
+			height: 38px;
 		}
 		.kv {
 			grid-template-columns: 1fr;

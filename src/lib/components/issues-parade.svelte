@@ -18,7 +18,8 @@
 	import PriorityChip from '#lib/components/priority-chip.svelte';
 	import { api, errorMessage } from '#lib/client/api.js';
 	import { useHotkeys } from '#lib/client/hotkeys.svelte.js';
-	import { relativeShort, splitIssueId, statusKey, statusLabel } from '#lib/client/format.js';
+	import { relativeShort, statusKey, statusLabel } from '#lib/client/format.js';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { issueDetailHref } from '#lib/client/issue-view.js';
 	import {
 		groupParade,
@@ -33,12 +34,14 @@
 	interface Props {
 		issues: IssueSummary[];
 		project_id: string;
+		scroll_el: HTMLDivElement | null;
 	}
 
-	let { issues, project_id }: Props = $props();
+	let { issues, project_id, scroll_el: list_el = $bindable(null) }: Props = $props();
 
 	/** Matches the CSS breakpoint that hides the pane. */
 	const PANE_QUERY = '(min-width: 900px)';
+	const shows_pane = new MediaQuery(PANE_QUERY);
 	/** How long a fetched issue is reused before the pane asks again. */
 	const DETAIL_TTL_MS = 30_000;
 	/** Holding j shouldn't fire a request per row; wait for the reader to settle. */
@@ -63,13 +66,12 @@
 	const order = $derived(paradeOrder(sections, collapsed));
 
 	/** What the reader picked; falls back to the top row when absent or filtered out. */
-	let chosen = $state<string | null>(untrack(() => page.url.searchParams.get('issue')));
+	let chosen = $derived((page.shallow?.url ?? page.url).searchParams.get('issue'));
 	const selected_id = $derived(
 		chosen !== null && issues.some((issue) => issue.id === chosen) ? chosen : (order[0]?.id ?? null)
 	);
 	const selected = $derived(issues.find((issue) => issue.id === selected_id));
 
-	let list_el = $state<HTMLDivElement | null>(null);
 	let pane_el = $state<HTMLDivElement | null>(null);
 
 	/**
@@ -99,7 +101,7 @@
 	 */
 	function select(id: string) {
 		chosen = id;
-		const url = new URL(page.url.href);
+		const url = new URL((page.shallow?.url ?? page.url).href);
 		url.searchParams.set('issue', id);
 		replaceState(url, page.state);
 		requestAnimationFrame(() => {
@@ -124,7 +126,7 @@
 			event.ctrlKey ||
 			event.shiftKey ||
 			event.altKey ||
-			!window.matchMedia(PANE_QUERY).matches
+			!shows_pane.current
 		) {
 			return;
 		}
@@ -204,7 +206,7 @@
 	$effect(() => {
 		const id = selected_id;
 		const project = project_id;
-		if (!browser || id === null) {
+		if (!shows_pane.current || id === null) {
 			return;
 		}
 		const key = `${project}:${id}`;
@@ -261,25 +263,28 @@
 				{#if !folded}
 					{#each section.issues as issue (issue.id)}
 						{@const key = statusKey(issue.status)}
-						{@const parts = splitIssueId(issue.id)}
 						<a
 							class="prow"
-							class:is-sel={issue.id === selected_id}
+							class:is-sel={shows_pane.current && issue.id === selected_id}
 							href={issueDetailHref(project_id, issue.id)}
 							data-issue={issue.id}
 							role="option"
-							aria-selected={issue.id === selected_id}
+							aria-selected={shows_pane.current && issue.id === selected_id}
 							onclick={(event) => onRowClick(event, issue.id)}
 						>
-							<i class="dot dot-{key}" {@attach tip(statusLabel(issue.status))} aria-hidden="true"
-							></i>
-							<span class="rid" {@attach tip(issue.id)}>{parts.suffix}</span>
 							<PriorityChip priority={issue.priority} />
 							<span class="rti" {@attach tip(issue.title)}>{issue.title}</span>
-							{#if issue.dependency_count > 0 && key === 'blocked'}
-								<span class="rdep" {@attach tip(`${issue.dependency_count} upstream`)}>⛓</span>
-							{/if}
-							<span class="rty">{issue.issue_type}</span>
+							<span class="details">
+								<span class="rid mono">{issue.id}</span>
+								<span class="state"
+									><i class="dot dot-{key}" aria-hidden="true"></i>{statusLabel(issue.status)}</span
+								>
+								<span>{issue.issue_type}</span>
+								{#if issue.dependency_count > 0 && key === 'blocked'}<span
+										>{issue.dependency_count} upstream</span
+									>{/if}
+								{#if issue.assignee}<span class="person">{issue.assignee}</span>{/if}
+							</span>
 							<span class="rup" {@attach tip(issue.updated_at)}
 								>{relativeShort(issue.updated_at)}</span
 							>
@@ -291,7 +296,7 @@
 	</div>
 
 	<div class="pane" bind:this={pane_el} aria-live="polite">
-		{#if selected}
+		{#if shows_pane.current && selected}
 			{#if detail_error}
 				<div class="banner banner-err" role="alert">
 					<div class="banner-bd"><b>Could not load {selected.id}.</b> {detail_error}</div>
@@ -320,7 +325,7 @@
 <style>
 	.parade {
 		display: grid;
-		grid-template-columns: minmax(380px, 44%) minmax(0, 1fr);
+		grid-template-columns: minmax(320px, 43%) minmax(0, 1fr);
 		border: 1px solid var(--line-2);
 		border-radius: var(--r-2);
 		background: var(--bg);
@@ -338,11 +343,12 @@
 
 	.lane {
 		overflow-y: auto;
-		border-right: 1px solid var(--line-2);
+		scroll-padding-top: 36px;
 		min-height: 0;
 		outline: none;
 	}
 	.pane {
+		border-left: 1px solid var(--line-2);
 		overflow-y: auto;
 		min-height: 0;
 		padding: var(--s-4) var(--s-5) var(--s-6);
@@ -384,11 +390,11 @@
 	}
 
 	.prow {
-		display: flex;
+		display: grid;
+		grid-template-columns: 26px minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 10px;
-		height: 34px;
-		padding: 0 var(--s-3) 0 calc(var(--s-3) - 2px);
+		gap: 2px 8px;
+		padding: 8px 12px 8px 10px;
 		border-bottom: 1px solid var(--line);
 		border-left: 2px solid transparent;
 		font-size: var(--t-sm);
@@ -407,57 +413,55 @@
 		color: var(--tx-hi);
 	}
 	.prow:focus-visible {
-		box-shadow: inset 0 0 0 1px var(--em-700);
+		box-shadow: inset 0 0 0 2px var(--em-500);
 	}
-	.rid {
-		flex: none;
-		width: 3.2em;
+	.details {
+		grid-column: 2 / -1;
+		display: flex;
+		align-items: center;
+		gap: 10px;
 		color: var(--tx-dim);
 		font-size: var(--t-xs);
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.state {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.rid,
+	.person {
 		overflow: hidden;
 		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.prow :global(.prio) {
-		flex: none;
-		width: 2ch;
+		align-self: start;
+		justify-content: center;
+		border-radius: 4px;
+		background: var(--s2);
+	}
+	.prow :global(.prio-0) {
+		background: var(--em-wash-2);
+		color: var(--em-300);
 	}
 	.rti {
-		flex: 1;
-		min-width: 0;
+		font-weight: 560;
+		font-size: var(--t-base);
+		line-height: 20px;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
-	.rdep {
-		flex: none;
-		color: var(--amber);
-		font-size: var(--t-xs);
-	}
-	.rty,
 	.rup {
-		flex: none;
+		grid-area: 1 / 3;
+		align-self: start;
 		color: var(--tx-dim);
 		font-size: var(--t-xs);
 		font-variant-numeric: tabular-nums;
-	}
-	.rty {
-		width: 5.6em;
-		text-align: right;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.rup {
-		width: 3em;
-		text-align: right;
-	}
-	@media (max-width: 640px) {
-		.rty {
-			display: none;
-		}
-		.prow {
-			height: 40px;
-		}
 	}
 
 	.open {

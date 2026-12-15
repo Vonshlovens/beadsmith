@@ -30,7 +30,7 @@
 			}
 			/* Interface font trial: this browser's choice from font-toggle.svelte. */
 			try {
-				if (localStorage.getItem('bdui.font') === 'commissioner') {
+				if (localStorage.getItem('bdui.font') !== 'mono') {
 					document.documentElement.dataset.font = 'commissioner';
 				}
 			} catch (error) {

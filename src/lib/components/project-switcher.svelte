@@ -34,7 +34,10 @@
 
 	<DropdownMenu.Content class="ui-menu" align="start" sideOffset={6}>
 		<DropdownMenu.Group>
-			<DropdownMenu.GroupHeading class="ui-menu-heading">Projects</DropdownMenu.GroupHeading>
+			<DropdownMenu.Item class="ui-menu-item" onSelect={() => goto('/projects')}
+				>All projects</DropdownMenu.Item
+			>
+			<DropdownMenu.Separator class="ui-menu-sep" />
 			{#each projects as project (project.id)}
 				<DropdownMenu.Item class="ui-menu-item" onSelect={() => choose(project)}>
 					<i
@@ -43,7 +46,9 @@
 						aria-hidden="true"
 					></i>
 					<span class="tx">{project.name}</span>
-					<span class="db">{project.dolt_database ?? ''}</span>
+					{#if project.dolt_database && project.dolt_database !== project.name}
+						<span class="db">{project.dolt_database}</span>
+					{/if}
 				</DropdownMenu.Item>
 			{:else}
 				<div class="ui-menu-item empty-row">
@@ -59,11 +64,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		max-width: 22ch;
-	}
-	@media (max-width: 640px) {
-		.name {
-			max-width: 10ch;
-		}
 	}
 	.tx {
 		overflow: hidden;

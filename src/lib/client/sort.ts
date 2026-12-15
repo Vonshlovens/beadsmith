@@ -3,8 +3,7 @@
  *
  * Sorting never touches the URL or `load`: the rows are already in memory, so
  * reordering them is instant and a click never costs a round trip. The trade
- * is that a sort is not shareable and does not survive leaving the route,
- * which is the right way round for a control you click while reading.
+ * is that a sort is not shareable. The list snapshot restores it on Back.
  */
 import { statusKey, STATUS_KEYS } from '#lib/client/format.js';
 import type { IssueSummary } from '#lib/types.js';

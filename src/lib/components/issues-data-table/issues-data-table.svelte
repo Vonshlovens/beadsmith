@@ -250,7 +250,7 @@
 
 <div class="tbl-wrap" class:is-scrolled-x={scrolled_x}>
 	<div class="tbl-scroll" bind:this={scroll_el} onscroll={onTableScroll}>
-		<Table.Root class="tbl" style="width: max(100%, {table_min_width}px)">
+		<Table.Root class="tbl" style="--table-width: {table_min_width}px">
 			<Table.Caption class="sr-only">
 				Issues in {project_name}, {issues.length} of {total_count} shown,
 				{table.getVisibleLeafColumns().length} of {leaf_count} columns
@@ -356,6 +356,7 @@
 	}
 	.tbl-wrap :global(table.tbl) {
 		table-layout: fixed;
+		width: max(100%, var(--table-width));
 	}
 	.tbl-wrap :global(tbody td.t-title) {
 		max-width: none;
@@ -452,18 +453,76 @@
 		color: var(--tx-dim);
 	}
 	@media (max-width: 640px) {
-		.tbl-wrap {
-			flex: none;
-			overflow: visible;
+		/* Keep the same links and sort controls; put metadata below each title. */
+		.tbl-wrap :global(table.tbl) {
+			width: 100%;
 		}
-		.tbl-scroll {
-			flex: none;
-			overflow-x: auto;
-			overflow-y: visible;
+		.tbl-wrap :global(colgroup),
+		.tbl-wrap :global(.col-grip) {
+			display: none;
 		}
-		.tbl-wrap :global(thead th),
-		.tbl-wrap :global(tbody td.is-pin) {
+		.tbl-wrap :global(thead tr),
+		.tbl-wrap :global(tbody tr) {
+			display: flex;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+		.tbl-wrap :global(thead tr) {
+			background: var(--s2);
+		}
+		.tbl-wrap :global(.tbl thead th) {
+			width: auto;
+			flex: auto;
 			position: static;
+			border: 0;
+		}
+		.tbl-wrap :global(.tbl thead th .sort-hd) {
+			padding: 10px 5px;
+			gap: 2px;
+			justify-content: center;
+		}
+		.tbl-wrap :global(tbody tr) {
+			gap: 2px 10px;
+			padding: 8px 12px;
+			border-bottom: 1px solid var(--line);
+		}
+		.tbl-wrap :global(tbody tr.is-selected) {
+			background: var(--em-wash);
+		}
+		.tbl-wrap :global(.tbl tbody tr td) {
+			width: auto;
+			height: auto;
+			padding: 0;
+			border: 0;
+			background: none;
+			box-shadow: none;
+		}
+		.tbl-wrap :global(tbody tr td.t-title) {
+			order: -1;
+			flex-basis: 100%;
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+		.tbl-wrap :global(tbody td.c-up) {
+			margin-left: auto;
+		}
+		.tbl-wrap :global(tbody td.c-id) {
+			max-width: 40%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.tbl-wrap :global(.badge-bead .sr-only) {
+			position: static;
+			width: auto;
+			height: auto;
+			clip-path: none;
+			margin: 0;
+		}
+		.tbl-wrap :global(.badge-bead) {
+			width: auto;
+			gap: 5px;
+			font-size: var(--t-xs);
+			color: var(--tx-mid);
 		}
 	}
 </style>

@@ -205,17 +205,27 @@
 								{/if}
 							</td>
 							{#if counts}
-								<td class="t-num" class:is-zero={counts.open === 0}>{counts.open}</td>
-								<td class="t-num is-wide" class:is-zero={counts.in_progress === 0}
-									>{counts.in_progress}</td
-								>
-								<td
-									class="t-num"
-									class:is-zero={counts.blocked === 0}
-									class:is-blocked={counts.blocked > 0}>{counts.blocked}</td
-								>
-								<td class="t-num is-wide" class:is-zero={counts.closed === 0}>{counts.closed}</td>
-								<td class="t-num is-wide t-total">{counts.total}</td>
+								{#each ['open', 'in_progress', 'blocked', 'closed', 'total'] as const as key (key)}
+									{@const count = counts[key]}
+									<td
+										class="t-num"
+										class:is-wide={key !== 'open' && key !== 'blocked'}
+										class:is-zero={count === 0}
+										class:is-blocked={key === 'blocked' && count > 0}
+									>
+										{#if count}
+											<a
+												class="count-link"
+												href="/p/{project.id}?view=list&{key === 'total'
+													? 'include_closed=1'
+													: `status=${key}`}"
+												aria-label="{project.name}: {count} {key.replace('_', ' ')} {count === 1
+													? 'issue'
+													: 'issues'}">{count}</a
+											>
+										{:else}0{/if}
+									</td>
+								{/each}
 							{:else}
 								<td class="t-missing" colspan="5"
 									>Counts unavailable: this database could not be read.</td
@@ -245,6 +255,8 @@
 		max-width: 1100px;
 	}
 	.tbl-scroll {
+		border: 1px solid var(--line-2);
+		border-radius: var(--r-2);
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 	}
@@ -252,8 +264,8 @@
 		min-width: 560px;
 	}
 	.ptbl thead th {
-		padding: 0 0 var(--s-2);
-		border-bottom: 2px solid var(--rule);
+		padding: 5px 0;
+		background: var(--s2);
 	}
 	.ptbl thead th.t-num {
 		text-align: right;
@@ -298,7 +310,10 @@
 		cursor: pointer;
 	}
 	.ptbl tbody td {
-		height: 52px;
+		height: 62px;
+	}
+	.ptbl tbody tr:last-child td {
+		border: 0;
 	}
 	.t-name {
 		width: 40%;
@@ -328,7 +343,7 @@
 	.p-meter {
 		display: flex;
 		gap: 1px;
-		height: 3px;
+		height: 5px;
 		max-width: 220px;
 		margin-top: 6px;
 		overflow: hidden;
@@ -349,8 +364,18 @@
 		color: var(--danger-tx);
 		font-weight: 600;
 	}
-	.ptbl .t-total {
-		color: var(--tx-hi);
+	.count-link {
+		display: inline-block;
+		min-width: 36px;
+		padding: 10px 0;
+		color: inherit;
+		text-decoration: underline dotted var(--line-3);
+		text-underline-offset: 4px;
+	}
+	.count-link:hover,
+	.count-link:focus-visible {
+		color: var(--em-400);
+		text-decoration-style: solid;
 	}
 	.t-missing {
 		color: var(--tx-dim);
@@ -365,6 +390,15 @@
 		color: var(--tx-dim);
 	}
 	@media (max-width: 640px) {
+		.t-name {
+			overflow-wrap: anywhere;
+		}
+		.p-link {
+			white-space: normal;
+		}
+		.ph-sort {
+			gap: 2px;
+		}
 		.ptbl {
 			min-width: 0;
 		}

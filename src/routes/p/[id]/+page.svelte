@@ -173,10 +173,12 @@
 
 	export const snapshot = {
 		capture: () => ({
+			sort,
 			top: scroll_el?.scrollTop ?? 0,
 			left: scroll_el?.scrollLeft ?? 0
 		}),
-		restore: (value: { top: number; left: number } | undefined) => {
+		restore: (value: { top: number; left: number; sort: SortState } | undefined) => {
+			sort = value?.sort ?? UNSORTED;
 			restore_scroll = value ?? null;
 		}
 	};
@@ -260,7 +262,7 @@
 			keys: ['x'],
 			label: 'Show or hide closed issues',
 			group: 'Lists' as const,
-			run: () => void applyFilters({ include_closed: data.filters.include_closed ? '' : '1' })
+			run: () => void toggleClosed()
 		}
 	]);
 
@@ -551,7 +553,7 @@
 	 * @param changes - Query parameters to set; empty values are removed.
 	 */
 	async function applyFilters(changes: Record<string, string>) {
-		const params = new URLSearchParams(page.url.search);
+		const params = new URLSearchParams((page.shallow?.url ?? page.url).search);
 		for (const [key, value] of Object.entries(changes)) {
 			if (value) {
 				params.set(key, value);
@@ -655,7 +657,22 @@
 		}
 	}
 
-	/** Clear every filter but keep the project. */
+	// An explicit status list takes precedence over include_closed on the server.
+	const shows_closed = $derived(
+		data.filters.status.length
+			? data.filters.status.includes('closed')
+			: data.filters.include_closed
+	);
+	function toggleClosed() {
+		if (shows_closed && data.filters.status.length === 1) {
+			return applyFilters({ status: '', include_closed: '' });
+		}
+		if (data.filters.status.length) {
+			return toggleValue('status', data.filters.status, 'closed');
+		}
+		return applyFilters({ include_closed: shows_closed ? '' : '1' });
+	}
+
 	function clearFilters() {
 		return applyFilters({ status: '', type: '', priority: '', q: '', include_closed: '' });
 	}
@@ -668,10 +685,11 @@
 <svelte:window bind:innerWidth={viewport} />
 
 <div class="wrap is-wide" class:is-grid={!is_board}>
-	<div class="filters" role="toolbar" aria-label="Filter issues">
+	<div class="project-head">
 		<h1 class="proj" {@attach tip(project?.dolt_database)}>{project?.name ?? 'Issues'}</h1>
 		<span class="meta" aria-live="polite">
-			{visible.length === issues.length ? issues.length : `${visible.length}/${issues.length}`}
+			{visible.length}
+			{visible.length === 1 ? 'issue' : 'issues'}
 		</span>
 		<div class="view-seg" role="radiogroup" aria-label="Issue view">
 			{#each ISSUE_VIEWS as option, index (option)}
@@ -692,7 +710,25 @@
 				</button>
 			{/each}
 		</div>
+	</div>
 
+	<div class="filters" role="toolbar" aria-label="Filter issues">
+		<form
+			class="search filt-search"
+			onsubmit={(event) => {
+				event.preventDefault();
+				void applyFilters({ q: query.trim() });
+			}}
+		>
+			<MagnifyingGlassIcon size={15} aria-hidden="true" />
+			<input
+				type="search"
+				placeholder="Filter by title, ID or label"
+				aria-label="Filter issues by title, id or label"
+				data-hotkey="search"
+				bind:value={query}
+			/>
+		</form>
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
 				{#snippet child({ props })}
@@ -712,8 +748,11 @@
 										class="dot dot-{option}"
 										aria-hidden="true"
 									></i>{/each}
-								{data.filters.status.length === 1 ? data.filters.status[0]?.replace('_', ' ') : ''}
+								{data.filters.status.length === 1
+									? data.filters.status[0]?.replace('_', ' ')
+									: `${data.filters.status.length} statuses`}
 							</span>
+						{:else}Status
 						{/if}
 						<span class="caret" aria-hidden="true"><CaretDownIcon size={11} weight="bold" /></span>
 					</button>
@@ -747,7 +786,12 @@
 					>
 						<ShapesIcon size={13} aria-hidden="true" />
 						{#if data.filters.type.length > 0}
-							<span class="v">{data.filters.type.join(' · ')}</span>
+							<span class="v"
+								>{data.filters.type.length > 2
+									? `${data.filters.type.length} types`
+									: data.filters.type.join(' · ')}</span
+							>
+						{:else}Type
 						{/if}
 						<span class="caret" aria-hidden="true"><CaretDownIcon size={11} weight="bold" /></span>
 					</button>
@@ -782,6 +826,7 @@
 						<CellSignalHighIcon size={13} aria-hidden="true" />
 						{#if data.filters.priority.length > 0}
 							<span class="v">{data.filters.priority.map((p) => `P${p}`).join(' ')}</span>
+						{:else}Priority
 						{/if}
 						<span class="caret" aria-hidden="true"><CaretDownIcon size={11} weight="bold" /></span>
 					</button>
@@ -802,34 +847,15 @@
 		</DropdownMenu.Root>
 
 		<button
-			class="filt {data.filters.include_closed ? 'is-on' : 'is-off'}"
+			class="filt {shows_closed ? 'is-on' : 'is-off'}"
 			type="button"
-			aria-pressed={data.filters.include_closed}
+			aria-pressed={shows_closed}
 			aria-label="Include closed issues"
-			{@attach tip(
-				data.filters.include_closed ? 'Closed issues shown (x)' : 'Closed issues hidden (x)'
-			)}
-			onclick={() => applyFilters({ include_closed: data.filters.include_closed ? '' : '1' })}
+			{@attach tip(shows_closed ? 'Closed issues shown (x)' : 'Closed issues hidden (x)')}
+			onclick={toggleClosed}
 		>
-			<ArchiveIcon size={13} aria-hidden="true" />
+			<ArchiveIcon size={13} aria-hidden="true" /><span class="wide-label">Include closed</span>
 		</button>
-
-		<form
-			class="search filt-search"
-			onsubmit={(event) => {
-				event.preventDefault();
-				void applyFilters({ q: query.trim() });
-			}}
-		>
-			<MagnifyingGlassIcon size={13} aria-hidden="true" />
-			<input
-				type="search"
-				placeholder="Filter"
-				aria-label="Filter issues by title, id or label"
-				data-hotkey="search"
-				bind:value={query}
-			/>
-		</form>
 
 		{#if view === 'list'}
 			<DropdownMenu.Root>
@@ -837,7 +863,7 @@
 					{#snippet child({ props })}
 						<button
 							{...props}
-							class="filt {columns_customized ? 'is-on' : 'is-off'}"
+							class="filt columns {columns_customized ? 'is-on' : 'is-off'}"
 							type="button"
 							aria-label="Columns: {visible_columns.size} of {COLUMN_IDS.length}"
 							{@attach tip('Columns')}
@@ -845,6 +871,7 @@
 							<ColumnsIcon size={13} aria-hidden="true" />
 							{#if visible_columns.size !== COLUMN_IDS.length}
 								<span class="v">{visible_columns.size}/{COLUMN_IDS.length}</span>
+							{:else}<span class="wide-label">Columns</span>
 							{/if}
 							<span class="caret" aria-hidden="true"><CaretDownIcon size={11} weight="bold" /></span
 							>
@@ -888,7 +915,7 @@
 				aria-label="Clear {active_filter_count} {active_filter_count === 1 ? 'filter' : 'filters'}"
 				{@attach tip('Clear filters')}
 			>
-				<XIcon size={12} aria-hidden="true" />{active_filter_count}
+				<XIcon size={12} aria-hidden="true" />Clear
 			</button>
 		{/if}
 
@@ -1009,7 +1036,9 @@
 			{/snippet}
 		</EmptyState>
 	{:else if view === 'parade'}
-		<IssuesParade issues={visible} project_id={data.project_id} />
+		{#key data.project_id}
+			<IssuesParade issues={visible} project_id={data.project_id} bind:scroll_el />
+		{/key}
 	{:else if is_board}
 		<IssuesBoard
 			issues={visible}
@@ -1049,6 +1078,7 @@
 {/if}
 
 <style>
+	.project-head,
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
@@ -1057,7 +1087,9 @@
 		padding: 0 0 var(--s-3);
 	}
 	.proj {
-		font-size: var(--t-lg);
+		min-width: 0;
+		overflow-wrap: anywhere;
+		font-size: var(--t-xl);
 		font-weight: 650;
 		letter-spacing: -0.01em;
 		color: var(--tx-hi);
@@ -1070,6 +1102,7 @@
 		margin-right: var(--s-2);
 	}
 	.view-seg {
+		margin-left: auto;
 		display: inline-flex;
 		height: 30px;
 		border: 1px solid var(--line-2);
@@ -1166,17 +1199,39 @@
 		cursor: pointer;
 		padding: 0 4px;
 	}
-	@media (max-width: 1100px) {
-		.view-tx {
-			display: none;
-		}
-	}
 	@media (max-width: 640px) {
+		.view-tx,
+		.wide-label,
 		.file-tx {
 			display: none;
 		}
+		.proj {
+			font-size: var(--t-lg);
+		}
+		.project-head,
+		.filters {
+			gap: 6px;
+			padding-bottom: 8px;
+		}
+		.view-seg,
+		.filt,
+		.filt-search,
+		.filt-clear {
+			height: 38px;
+		}
+		.filt {
+			min-width: 38px;
+			gap: 4px;
+		}
+		.filt:not([aria-pressed], .columns) > :global(svg),
+		.columns .caret {
+			display: none;
+		}
+		.filt-search input {
+			font-size: 16px;
+		}
 		.filt-search {
-			flex: 1 1 120px;
+			flex: 1 1 100%;
 			max-width: none;
 		}
 	}

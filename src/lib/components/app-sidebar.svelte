@@ -19,7 +19,7 @@
 	import FunnelSimpleIcon from 'phosphor-svelte/lib/FunnelSimpleIcon';
 	import TerminalWindowIcon from 'phosphor-svelte/lib/TerminalWindowIcon';
 	import { auth, authErrorMessage } from '#lib/client/auth.js';
-	import { currentProject, currentViewer } from '#lib/client/projects.svelte.js';
+	import { currentProject, currentViewer, projectList } from '#lib/client/projects.svelte.js';
 	import { tip } from '#lib/client/tooltip.js';
 	import { toast } from 'svelte-sonner';
 	import ThemeToggle from '#lib/components/theme-toggle.svelte';
@@ -49,6 +49,7 @@
 	}
 
 	const current = $derived(currentProject());
+	const projects = $derived(projectList());
 	const path = $derived(page.url.pathname);
 	const view = $derived(parseIssueView(page.url.searchParams.get('view')));
 	const on_issues_list = $derived(current !== null && path === `/p/${current.id}`);
@@ -199,6 +200,24 @@
 		</div>
 	{/each}
 
+	{#if projects.length > 1}
+		<nav class="project-links" aria-label="Switch projects">
+			<div class="nav-sec"><span class="lbl">Projects</span></div>
+			<div class="nav">
+				{#each projects as project (project.id)}
+					<a
+						class="nav-item"
+						href="/p/{project.id}"
+						aria-current={current?.id === project.id ? 'location' : undefined}
+					>
+						<span aria-hidden="true" class="initial">{project.name.slice(0, 1)}</span>
+						<span class="nav-tx">{project.name}</span>
+					</a>
+				{/each}
+			</div>
+		</nav>
+	{/if}
+
 	<!-- Who you are, where, and the two rarely used controls (theme, keys). -->
 	<div class="sidebar-foot">
 		{#if viewer?.email}
@@ -228,6 +247,33 @@
 </aside>
 
 <style>
+	.project-links .nav {
+		max-height: 28dvh;
+		overflow: auto;
+	}
+	.project-links .nav-item {
+		flex: none;
+	}
+	.initial {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		flex: none;
+		font: 600 var(--t-xs) var(--font-mono);
+		text-transform: uppercase;
+		background: var(--s3);
+		border-radius: 5px;
+	}
+	[aria-current='location'] .initial {
+		color: var(--on-em);
+		background: var(--em-600);
+	}
+	@media (min-width: 901px) {
+		.is-collapsed .project-links {
+			display: none;
+		}
+	}
 	.foot-account {
 		color: var(--tx-hi);
 		overflow-wrap: anywhere;
