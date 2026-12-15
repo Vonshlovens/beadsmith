@@ -11,7 +11,8 @@ A small KVM VPS (2 vCPU, 8 GB, 100 GB disk, BIOS boot) running
 | `docker-beads-dolt.service`       | Dolt sql-server (pinned image digest), host networking, data in `/srv/beads-dolt/data`                                                                                     |
 | `beads-dolt-grants.service`       | After every Dolt start, grants `beads_bd_writer` `ALL ON *.*` and the readers `SELECT ON *.*` ([ADR-0013](../../specs/decisions/0013-owner-account-and-global-readers.md)) |
 | `cloudflared.service`             | Cloudflare Tunnel: the only public way in, to Beadsmith behind Cloudflare Access                                                                                           |
-| `tailscaled.service`              | Joins the tailnet as `beads` with `tag:beads-sql`; SSH and Dolt are reachable only here                                                                                    |
+| `tailscaled.service`              | Primary tailnet for SSH and Dolt |
+| `beads-sql-endpoint.service`      | Optional userspace node for tagged SQL clients on a second tailnet |
 | `beads-uplink.service`            | Applies the public addresses from sops as a networkd drop-in ([recovery](recovery.md))                                                                                     |
 | `restic-backups-beads-dolt.timer` | Nightly restic snapshot of every Dolt database (alongside the in-app backups)                                                                                              |
 | `beadsmith-auto-update.timer`     | Push-to-deploy, once enabled (below)                                                                                                                                       |
@@ -30,6 +31,38 @@ ssh -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 beads-admin@beads
 agent offers the others first and the server stops accepting attempts before
 it gets to the right one. Authorized keys are in
 `fleet/hosts/beads/users-ssh.nix`.
+
+## Optional SQL endpoint
+
+The unit stays inactive until the operator enrolls it. On the second tailnet,
+grant a dedicated client tag only TCP 3306 to a dedicated server tag. Generate
+a single-use, non-ephemeral, preapproved auth key carrying just the server tag.
+On the host, run the following as root, replacing the three example values.
+The hidden prompt reads the key without putting it in shell history or argv.
+
+```bash
+set -eu
+umask 077
+dir=/var/lib/beads-sql-enrollment
+install -d -m 0700 "$dir"
+printf '%s\n' tag:client > "$dir/client-tag"
+printf '%s\n' tag:server > "$dir/server-tag"
+printf '%s\n' sql-endpoint > "$dir/hostname"
+trap 'rm -f "$dir/key"' EXIT
+systemd-ask-password 'One-time endpoint key:' > "$dir/key"
+systemctl restart beads-sql-endpoint
+rm -f "$dir/key"
+trap - EXIT
+journalctl -u beads-sql-endpoint -n 10 --no-pager
+```
+
+Wait up to one minute for `SQL endpoint ready`. Restart the unit without the
+key to confirm that the new node retained its identity. Check a SQL login
+from an allowed client and verify a member without the tag receives no SQL
+greeting, even when a broad grant permits the TCP handshake. A port check
+alone cannot verify access. To disable, stop the unit, remove the enrollment
+directory and revoke only the secondary node. Keep the primary node intact.
+Re-enroll after a host rebuild. Never copy the node state to another machine.
 
 ## Secrets
 

@@ -53,6 +53,8 @@ reality**. Search `src/` before treating a spec as implemented.
   (`fleet/`) and its sops secrets live in this public repo
   ([ADR-0014](decisions/0014-public-repo-nix-and-fleet.md)). It is the only
   machine the repository declares; others are configured outside it (0026).
+- An optional [second-tailnet SQL endpoint](decisions/0027-secondary-sql-endpoint.md)
+  accepts only tagged clients and leaves host networking and SQL grants unchanged.
 - A **native desktop client** on Rune in
   `desktop/` reads the same Dolt server directly with the web app's read
   contract and a SELECT-only account. It bypasses accounts and the project
@@ -107,6 +109,7 @@ Follow the `architecture` skill at
 | [0010-in-app-backups.md](decisions/0010-in-app-backups.md) | [`src/lib/server/backup/`](../src/lib/server/backup/) | Scheduled SQL backups to S3-compatible storage |
 | [0011-accounts-and-roles.md](decisions/0011-accounts-and-roles.md) | [`src/lib/server/auth/`](../src/lib/server/auth/), [`src/hooks.server.ts`](../src/hooks.server.ts) | Better Auth accounts; admin/member roles; first-run setup token |
 | [0013-owner-account-and-global-readers.md](decisions/0013-owner-account-and-global-readers.md) | [`scripts/ci/dolt-grants-smoke.sh`](../scripts/ci/dolt-grants-smoke.sh), [`docs/new-project.md`](../docs/new-project.md), [`fleet/hosts/beads/dolt.nix`](../fleet/hosts/beads/dolt.nix) (`beads-dolt-grants`) | Plain `bd init` creates projects; global readers; accounts scoped to projects for other agents |
+| [0027-secondary-sql-endpoint.md](decisions/0027-secondary-sql-endpoint.md) | [`sql-endpoint.nix`](../fleet/hosts/beads/sql-endpoint.nix) | Isolated, tag-checked SQL forwarding |
 | [0017-native-desktop-client.md](decisions/0017-native-desktop-client.md) | [`desktop/`](../desktop/README.md) | Native Rune client reading Dolt directly with the web app's read contract; macOS bundle and release workflow |
 | [0025-grown-capabilities.md](decisions/0025-grown-capabilities.md) | [`src/lib/server/grown/`](../src/lib/server/grown/), [`src/routes/api/views/`](../src/routes/api/views/), [`src/routes/views/`](../src/routes/views/) | Saved views as revisioned data, run as the viewer |
 | [0026-v2-control-plane-without-in-app-ai.md](decisions/0026-v2-control-plane-without-in-app-ai.md) | — (removal; provider plug-in points listed in the ADR) | v2: control plane only; future agent providers start threads through their APIs |
