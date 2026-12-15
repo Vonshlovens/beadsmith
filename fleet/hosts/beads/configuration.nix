@@ -9,6 +9,7 @@
     ./users-ssh.nix
     ./secrets.nix
     ./tailscale.nix
+    ./sql-endpoint.nix
     ./dolt.nix
     ./beadsmith.nix
     ./cloudflared.nix
