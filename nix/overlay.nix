@@ -119,13 +119,13 @@ in
 
   beadsmith-dolt = releaseBinary {
     pname = "dolt";
-    version = "2.5.0";
+    version = "2.6.0";
     src = final.fetchurl {
-      url = "https://github.com/dolthub/dolt/releases/download/v2.5.0/dolt-${doltTarget}.tar.gz";
+      url = "https://github.com/dolthub/dolt/releases/download/v2.6.0/dolt-${doltTarget}.tar.gz";
       hash = pick "dolt" {
-        x86_64-linux = "sha256:639b8042d1ea46ebf6b645a002fc787134dbe1dc02888cc51a51d1d3eb557c93";
-        aarch64-linux = "sha256:ede33a0ea8fea7c6bd72246f68bf2df7d1334806c802d52b7822f912e3ca0fcf";
-        aarch64-darwin = "sha256:8d120b58bfa81763d3fb032b8a0bb229cd3810bc6694116354359a2c11fe6a08";
+        x86_64-linux = "sha256:a8d4c2e2e94b85fd3592cb80748044f846ccfd03d25a536ed1f754baf7da6401";
+        aarch64-linux = "sha256:6ca5cba6af38e6b52acd66fa23471e392f054f6bd15c0004498c491b9ba6ecde";
+        aarch64-darwin = "sha256:018d14904b5a644b3fa88ca2c6b5b940756cace592c69b05a8587a94587e17dd";
       };
     };
     binaries = [ "dolt-${doltTarget}/bin/dolt" ];
@@ -133,13 +133,13 @@ in
 
   beadsmith-bd = releaseBinary {
     pname = "bd";
-    version = "1.3.1";
+    version = "1.4.0";
     src = final.fetchurl {
-      url = "https://github.com/gastownhall/beads/releases/download/v1.3.1/beads_1.3.1_${bdTarget}.tar.gz";
+      url = "https://github.com/gastownhall/beads/releases/download/v1.4.0/beads_1.4.0_${bdTarget}.tar.gz";
       hash = pick "bd" {
-        x86_64-linux = "sha256:3219443a9734b89b93fb16ee8d65844759fa1b3cd3cf139c606b7353cfb0715c";
-        aarch64-linux = "sha256:c3b32c71a6c0cd6358a12c28272b17e6818db991da192f87df52339c222e423a";
-        aarch64-darwin = "sha256:508ba807996e2b9c992c538a6f405f2fc7d2e16cf8b4e5b0d1bf9fe860367007";
+        x86_64-linux = "sha256:aa15ed0645ad56ccccfb152d636c88877a3b8715c5c0c4a517da72dab0b81c5d";
+        aarch64-linux = "sha256:aeeb3adf3bec5d6d85a682d6e45db42f674d0f874e4dd17b8cc75047dd233ad0";
+        aarch64-darwin = "sha256:2bb68c65ba44767c92c8958ad75faab36b0586da00825430c7fb0af252720039";
       };
     };
     binaries = [ "bd" ];

@@ -24,7 +24,7 @@ import {
 	type SampleProject
 } from '../quickstart/sample/projects.ts';
 
-const DOLT_IMAGE = 'dolthub/dolt-sql-server:2.5.0';
+const DOLT_IMAGE = 'dolthub/dolt-sql-server:2.6.0';
 const OUT_DIR = new URL('../quickstart/initdb/', import.meta.url);
 const DAY_MS = 24 * 60 * 60 * 1000;
 

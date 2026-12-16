@@ -38,7 +38,7 @@ export const REQUIRED_COLUMNS: Record<string, readonly string[]> = {
 };
 
 /** bd minor versions exercised by CI (scripts/ci/seed-beads-db.sh). */
-export const TESTED_BD_MINORS = ['1.1', '1.2', '1.3'] as const;
+export const TESTED_BD_MINORS = ['1.1', '1.2', '1.3', '1.4'] as const;
 
 export type SchemaStatus = 'supported' | 'untested' | 'unsupported';
 
