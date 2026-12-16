@@ -13,7 +13,7 @@ name: beadsmith-quickstart
 services:
   # One-shot: writes this install's Dolt password and Better Auth secret.
   secrets:
-    image: dolthub/dolt-sql-server:2.5.0
+    image: dolthub/dolt-sql-server:2.6.0
     entrypoint: ['bash', '-c']
     command:
       - |
@@ -30,7 +30,7 @@ services:
     restart: 'no'
 
   dolt:
-    image: dolthub/dolt-sql-server:2.5.0
+    image: dolthub/dolt-sql-server:2.6.0
     depends_on:
       secrets:
         condition: service_completed_successfully

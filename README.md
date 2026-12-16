@@ -98,7 +98,13 @@ of broken pages; other projects keep working.
 | 1.1.x      | 53                | Supported, tested in CI (1.1.2)                |
 | 1.2.x      | 53                | Supported, tested in CI (1.2.2)                |
 | 1.3.x      | 66                | Supported, tested in CI (1.3.1)                |
+| 1.4.x      | 74                | Supported, tested in CI (1.4.0)                |
 | newer      | —                 | Read if every column exists; shown as untested |
+
+`bd` 1.4 requires Dolt 2.6.0 or newer in server mode. Before upgrading a
+shared database, back up its full data directory with the server stopped
+and coordinate all clients. The [schema migration](https://github.com/gastownhall/beads/releases/tag/v1.4.0)
+is one-way. Beadsmith reads both schemas and never migrates a project.
 
 CI seeds a project with each release (`scripts/ci/seed-beads-db.sh`) and runs
 `src/lib/server/dolt/compat.test.ts` against it. Add a release by extending

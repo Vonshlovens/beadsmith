@@ -26,10 +26,11 @@ describe('classifySchema', () => {
 			missing: []
 		});
 		expect(classifySchema(allColumns(), 'v1.1.0', 53).status).toBe('supported');
+		expect(classifySchema(allColumns(), '1.4.0', 74).status).toBe('supported');
 	});
 
 	it('marks unknown or newer versions untested when columns are present', () => {
-		expect(classifySchema(allColumns(), '1.4.0', 70).status).toBe('untested');
+		expect(classifySchema(allColumns(), '1.5.0', 75).status).toBe('untested');
 		expect(classifySchema(allColumns(), undefined, undefined).status).toBe('untested');
 	});
 

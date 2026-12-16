@@ -19,15 +19,15 @@
 #     of mysql.* does not take effect.
 #
 #   scripts/ci/dolt-grants-smoke.sh
-#   DOLT_IMAGE=dolthub/dolt-sql-server:2.5.0 scripts/ci/dolt-grants-smoke.sh
+#   DOLT_IMAGE=dolthub/dolt-sql-server:2.6.0 scripts/ci/dolt-grants-smoke.sh
 #
 # Needs docker, node (with `pnpm install` done), bd, jq, python3.
 # Never touches any server but the throwaway container.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-# dolthub/dolt-sql-server:2.1.8, the digest production runs.
-image=${DOLT_IMAGE:-dolthub/dolt-sql-server@sha256:96786c6553f8852cb24c18fc2c856a17d1bf3f9232426991eafab4167e7192f6}
+# dolthub/dolt-sql-server:2.6.0, the digest pinned in fleet.
+image=${DOLT_IMAGE:-dolthub/dolt-sql-server@sha256:4e4c365382e09987ec551fbd9d83192ed1ad8e428591ea4b17e1329d5cf884e7}
 work=$(mktemp -d "${TMPDIR:-/tmp}/dolt-grants-smoke.XXXXXX")
 container="dolt-grants-smoke-$$"
 

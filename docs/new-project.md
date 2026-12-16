@@ -138,10 +138,10 @@ Two things follow, and both are deliberate:
 
 ```sh
 scripts/ci/dolt-grants-smoke.sh
-DOLT_IMAGE=dolthub/dolt-sql-server:2.5.0 scripts/ci/dolt-grants-smoke.sh
+DOLT_IMAGE=dolthub/dolt-sql-server:2.6.0 scripts/ci/dolt-grants-smoke.sh
 ```
 
-The script starts a throwaway Dolt container (production's 2.1.8 image by
+The script starts a throwaway Dolt container (the fleet's 2.6.0 image by
 default) with these accounts. It runs stock `bd init`, `bd create` and
 `bd ready` as the writer, and Beadsmith's own discovery as the reader. It
 checks that an account scoped to projects stays narrow and that the

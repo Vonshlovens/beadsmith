@@ -44,8 +44,8 @@ in
   virtualisation.oci-containers.backend = "docker";
 
   virtualisation.oci-containers.containers.beads-dolt = {
-    # dolthub/dolt-sql-server:2.1.8, the exact build production runs.
-    image = "dolthub/dolt-sql-server@sha256:96786c6553f8852cb24c18fc2c856a17d1bf3f9232426991eafab4167e7192f6";
+    # dolthub/dolt-sql-server:2.6.0, required by bd 1.4 in server mode.
+    image = "dolthub/dolt-sql-server@sha256:4e4c365382e09987ec551fbd9d83192ed1ad8e428591ea4b17e1329d5cf884e7";
     entrypoint = "/usr/local/bin/beads-dolt-entrypoint";
     volumes = [
       "${root}/data:/var/lib/dolt"
