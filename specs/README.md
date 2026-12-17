@@ -54,7 +54,8 @@ reality**. Search `src/` before treating a spec as implemented.
   ([ADR-0014](decisions/0014-public-repo-nix-and-fleet.md)). It is the only
   machine the repository declares; others are configured outside it (0026).
 - An optional [second-tailnet SQL endpoint](decisions/0027-secondary-sql-endpoint.md)
-  accepts only tagged clients and leaves host networking and SQL grants unchanged.
+  requires an exact match to at least one configured client tag and leaves
+  host networking and SQL grants unchanged.
 - A **native desktop client** on Rune in
   `desktop/` reads the same Dolt server directly with the web app's read
   contract and a SELECT-only account. It bypasses accounts and the project

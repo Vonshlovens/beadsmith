@@ -29,10 +29,22 @@ func credential(name string) string {
 	return strings.TrimSpace(string(data))
 }
 
+func clientTags(value string) map[string]bool {
+	tags := make(map[string]bool)
+	for _, line := range strings.Split(strings.TrimSpace(value), "\n") {
+		tag := strings.TrimSpace(line)
+		if tailcfg.CheckTag(tag) != nil {
+			return nil
+		}
+		tags[tag] = true
+	}
+	return tags
+}
+
 func main() {
-	tag := credential("client-tag")
-	if !strings.HasPrefix(tag, "tag:") {
-		log.Fatal("expected a client tag")
+	tags := clientTags(credential("client-tag"))
+	if tags == nil {
+		log.Fatal("expected one client tag per line")
 	}
 	s := &tsnet.Server{
 		Dir: os.Getenv("STATE_DIRECTORY"), Hostname: credential("hostname"),
@@ -60,11 +72,11 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		go forward(c, client, tag)
+		go forward(c, client, tags)
 	}
 }
 
-func forward(c net.Conn, client *local.Client, tag string) {
+func forward(c net.Conn, client *local.Client, tags map[string]bool) {
 	defer c.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -80,7 +92,7 @@ func forward(c net.Conn, client *local.Client, tag string) {
 	if err != nil {
 		return
 	}
-	ip := destination(peer.Node, tag, addrs)
+	ip := destination(peer.Node, tags, addrs)
 	if ip == nil {
 		return
 	}
@@ -97,8 +109,8 @@ func forward(c net.Conn, client *local.Client, tag string) {
 	io.Copy(db, c)
 }
 
-func destination(peer *tailcfg.Node, tag string, addrs []net.Addr) net.IP {
-	if peer == nil || !slices.Contains(peer.Tags, tag) {
+func destination(peer *tailcfg.Node, tags map[string]bool, addrs []net.Addr) net.IP {
+	if peer == nil || !slices.ContainsFunc(peer.Tags, func(tag string) bool { return tags[tag] }) {
 		return nil
 	}
 	// A loopback proxy would let remote clients attempt root@localhost.
