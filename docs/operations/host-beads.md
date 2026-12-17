@@ -64,6 +64,24 @@ alone cannot verify access. To disable, stop the unit, remove the enrollment
 directory and revoke only the secondary node. Keep the primary node intact.
 Re-enroll after a host rebuild. Never copy the node state to another machine.
 
+### Add a client without re-enrolling
+
+First install the multi-tag endpoint with the original `client-tag` file and
+verify the existing SQL login. Grant the new client's own tag only TCP 3306
+to the server tag. Keep the original grant and client identity unchanged.
+
+As root, back up `/var/lib/beads-sql-enrollment/client-tag` outside the
+enrollment directory. Atomically replace it with a root-owned mode 0600 file
+containing the existing tag and the new tag on separate lines. Each line
+must be a complete tag such as `tag:client`. An invalid entry prevents
+startup. Leave `server-tag`, `hostname` and node state alone.
+
+Restart `beads-sql-endpoint` during a reconnect window. Wait for the ready
+log, test SQL logins from both clients separately and check that an untagged
+client gets no SQL greeting. If any check fails, restore the single-tag file
+and restart the unit before rolling back the binary. The old binary treats
+multiple lines as one literal tag and would reject both clients.
+
 ## Secrets
 
 Everything secret, and every value that identifies the host, is in

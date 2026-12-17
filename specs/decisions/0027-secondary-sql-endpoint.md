@@ -30,4 +30,8 @@ or other host needs the second identity.
 
 ## Implementation notes
 
+The `client-tag` credential lists one or more tags, one per line. Validate
+the entire list before listening. At least one tag on the caller's local API
+node record must match an entry exactly.
+
 See the [source map](../README.md) and [enrollment procedure](../../docs/operations/host-beads.md#optional-sql-endpoint).
