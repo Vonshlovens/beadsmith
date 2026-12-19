@@ -1,0 +1,291 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	color: var(--ink);
+	background: var(--bg);
+	font:
+		13px/1.55 'JetBrains Mono',
+		ui-monospace,
+		monospace;
+	--ink: #1f1a15;
+	--dim: #665f57;
+	--bg: #ebe4d8;
+	--panel: #e6dfd2;
+	--line: #b8ac98;
+	--rule: #1f1a15;
+	--red: #b81a2f;
+	--ok: #0d632d;
+	--wait: #6d5200;
+	--fill: #a3172a;
+	overflow-wrap: anywhere;
+	color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+	body {
+		--ink: #ede7dc;
+		--dim: #b2ada4;
+		--bg: #111113;
+		--panel: #18181b;
+		--line: #3a3936;
+		--rule: #55524d;
+		--red: #ff5566;
+		--ok: #6fe0b6;
+		--wait: #f0c672;
+		--fill: #b81a2f;
+	}
+}
+header,
+nav,
+.bar,
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+[hidden] {
+	display: none;
+}
+header {
+	padding: 10px 18px;
+	background: var(--panel);
+	font-size: 12px;
+	color: var(--dim);
+	border-bottom: 2px solid var(--rule);
+}
+header strong {
+	color: var(--ink);
+	font-size: 15px;
+}
+svg {
+	vertical-align: -4px;
+	margin-right: 7px;
+	color: var(--red);
+}
+main {
+	padding: 20px clamp(12px, 3vw, 32px);
+}
+h1,
+h2,
+p {
+	margin: 0;
+}
+h1 {
+	font-size: 21px;
+	letter-spacing: -0.7px;
+}
+h2 {
+	font-size: 16px;
+}
+p {
+	color: var(--dim);
+	margin: 8px 0 14px;
+	max-width: 79ch;
+}
+button,
+select,
+input {
+	font: inherit;
+	font-size: 12px;
+	background: var(--bg);
+	color: var(--ink);
+	padding: 6px 10px;
+	min-height: 32px;
+	border: 1px solid var(--line);
+	border-radius: 3px;
+	cursor: pointer;
+}
+input {
+	cursor: text;
+	min-width: 0;
+}
+input[type='checkbox'] {
+	min-height: auto;
+	cursor: pointer;
+}
+button:hover {
+	border-color: var(--ink);
+	background: var(--panel);
+}
+:is(button, select, input):focus-visible {
+	outline: 2px solid var(--red);
+	outline-offset: 2px;
+}
+.primary,
+.primary:hover {
+	background: var(--fill);
+	border-color: var(--fill);
+	color: white;
+}
+.primary:hover {
+	filter: brightness(1.14);
+}
+.danger,
+.bad {
+	color: var(--red);
+}
+.ok {
+	color: var(--ok);
+}
+.wait {
+	color: var(--wait);
+}
+.end {
+	margin-left: auto;
+}
+.bar {
+	justify-content: space-between;
+}
+nav {
+	margin: 14px 0 16px;
+	border-bottom: 1px solid var(--line);
+	gap: 16px;
+}
+nav button,
+header button {
+	background: none;
+	border: 0;
+	padding: 6px 0;
+	color: var(--dim);
+}
+nav button {
+	border-radius: 0;
+	border-bottom: 2px solid transparent;
+	margin-bottom: -1px;
+}
+button[aria-pressed='true'] {
+	color: var(--red);
+	border-color: var(--red);
+	font-weight: 700;
+}
+small {
+	font-size: 12px;
+	color: var(--dim);
+	display: block;
+}
+.row {
+	display: grid;
+	align-items: center;
+	grid-template-columns: 1.05fr 1.4fr 1fr 86px;
+	gap: 12px;
+	padding: 12px;
+	border-bottom: 1px solid var(--line);
+}
+.row button {
+	justify-self: end;
+}
+.row.head {
+	font-size: 11px;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	color: var(--dim);
+	font-weight: 700;
+	padding-block: 7px;
+	background: var(--panel);
+	border-top: 1px solid var(--line);
+}
+section {
+	padding: 16px;
+	border: 1px solid var(--line);
+	background: var(--panel);
+	border-radius: 3px;
+}
+.actions {
+	margin-top: 16px;
+}
+.fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+label {
+	display: grid;
+	gap: 5px;
+	font-size: 12px;
+	flex: 1;
+	max-width: 48ch;
+	margin-top: 12px;
+}
+label:has([type='checkbox']) {
+	display: flex;
+	align-items: center;
+	min-height: 38px;
+}
+pre {
+	padding: 16px;
+	background: #141416;
+	color: #ede7dc;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font: inherit;
+	border-radius: 3px;
+}
+.note {
+	border-left: 3px solid var(--wait);
+	padding: 8px 12px;
+	margin: 12px 0;
+	white-space: pre-wrap;
+}
+.env {
+	padding: 14px 0;
+	border-bottom: 1px solid var(--line);
+}
+.env > div {
+	flex: 1;
+}
+@media (max-width: 620px) {
+	.row {
+		grid-template-columns: minmax(0, 1fr) minmax(95px, 35%);
+		padding: 12px 0;
+		gap: 4px;
+	}
+	.row.head,
+	.crumb {
+		display: none;
+	}
+	.row > div:nth-child(2) {
+		grid-column: 1;
+		grid-row: 2;
+	}
+	.row > div:nth-child(3) {
+		grid-row: 1;
+		grid-column: 2;
+		text-align: right;
+	}
+	.row button {
+		grid-column: 2;
+		grid-row: 2;
+	}
+	nav {
+		gap: 12px;
+	}
+	h1 {
+		font-size: 18px;
+	}
+	header {
+		padding: 8px 12px;
+	}
+	section {
+		padding: 12px;
+	}
+	.env > div {
+		min-width: 160px;
+	}
+	input,
+	select {
+		font-size: 16px;
+		width: 100%;
+	}
+	input[type='checkbox'] {
+		width: auto;
+	}
+}
+@media (max-width: 620px), (pointer: coarse) {
+	button,
+	select,
+	input {
+		min-height: 44px;
+	}
+}

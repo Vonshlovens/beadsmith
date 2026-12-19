@@ -10,6 +10,7 @@
     ./secrets.nix
     ./tailscale.nix
     ./sql-endpoint.nix
+    ./agent-access.nix
     ./dolt.nix
     ./beadsmith.nix
     ./cloudflared.nix

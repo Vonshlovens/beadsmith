@@ -24,6 +24,12 @@ selectively. **It is not implemented yet:** every signed-in account sees every
 project the SQL credential can enumerate. Point the service at a Dolt user
 that can see only the databases you mean to publish.
 
+The optional [Agent access pilot](../agent-access/README.md) has its own
+Dolt instance, operator authentication, grants and backup boundary. Its
+projects stay outside dashboard discovery and in-app backups. The web
+process receives neither access to the provisioning sockets nor credentials
+for that instance. Enabling the pilot must not alter existing SQL authority.
+
 ## Runtime and secret contract
 
 The one operator entry point is `pnpm run serve`. The service needs a remote

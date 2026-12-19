@@ -35,3 +35,4 @@ edit an ADR on every conversation — see `.agents/skills/architecture/SKILL.md`
 | [0025](./0025-grown-capabilities.md) | Saved views as revisioned data in `state.db`, run as the viewer; members see only admin-published revisions (surfaces and apps removed by 0026) |
 | [0026](./0026-v2-control-plane-without-in-app-ai.md) | v2: Beadsmith is only the control plane; no in-app AI, dispatch, sandboxes or runners; future agent providers start threads through their APIs |
 | [0027](./0027-secondary-sql-endpoint.md) | Optional tagged SQL endpoint on a second tailnet |
+| [0028](./0028-private-agent-access.md) | Proposed: private Agent access with separate storage and signed project identity |

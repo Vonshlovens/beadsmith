@@ -1,0 +1,467 @@
+#!/usr/bin/python3 -I
+"""Per-user connector. Install under both names: beadsmith and bd."""
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import pwd
+import re
+import secrets
+import shlex
+import socket
+import ssl
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
+STATE = HOME / ".beadsmith"
+REF = ".beadsmith-ref"
+ENV = {"PATH": "/usr/bin:/bin", "DO_NOT_TRACK": "1", "BD_DISABLE_METRICS": "1"}
+
+
+def require(ok, message="Invalid gateway response."):
+    if not ok:
+        raise SystemExit("beadsmith: " + message)
+
+
+def read_file(path, private=False):
+    with os.fdopen(
+        os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb"
+    ) as f:
+        info = os.fstat(f.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_size <= 65536, "Unsafe file.")
+        if private:
+            require(
+                info.st_uid == os.getuid()
+                and stat.S_IMODE(info.st_mode) == 0o600
+                and info.st_nlink == 1,
+                "Expected a private file (0600).",
+            )
+        return f.read(65537)
+
+
+def publish(path, data, replace=False):
+    # No partially written ref visible to another init. Link never overwrites a winner.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+    try:
+        if replace:
+            os.replace(tmp.name, path)
+        else:
+            try:
+                os.link(tmp.name, path)
+            except FileExistsError:
+                pass
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+    fd = os.open(path.parent, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def check_program(name):
+    path = Path(name)
+    require(
+        path.is_absolute()
+        and path.is_file()
+        and os.access(path, os.X_OK)
+        and not path.samefile(__file__),
+        "Expected an absolute executable, not this shim.",
+    )
+    return str(path.resolve(strict=True))
+
+
+def digest(name):
+    with open(name, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def setup(args):
+    host = args.host.lower()
+    require(
+        len(host) <= 253
+        and "." in host
+        and host.split(".")[-1].isalpha()
+        and all(
+            re.fullmatch("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+            for part in host.split(".")
+        )
+        and 1 <= args.port <= 65535,
+        "Supply a DNS hostname and valid port.",
+    )
+    bd = check_program(args.bd)
+    config = {"host": host, "port": args.port, "bd": bd, "sha256": digest(bd)}
+    require(bool(args.amp) == bool(args.audience), "Use --amp with --audience.")
+    if args.amp:
+        config.update(amp=check_program(args.amp), audience=args.audience)
+    with tempfile.TemporaryDirectory(dir=STATE) as work:
+        version = subprocess.run(
+            [bd, "version"],
+            cwd=work,
+            env=dict(ENV, HOME=work),
+            capture_output=True,
+            timeout=15,
+            check=True,
+        ).stdout
+        require(
+            re.fullmatch(rb"bd version 1\.4\.0(?: \([^\n]*\))?\s*", version),
+            "Expected stock bd 1.4.0.",
+        )
+    if not args.amp and not (STATE / "key").exists():
+        publish(STATE / "key", Ed25519PrivateKey.generate().private_bytes_raw())
+    publish(STATE / "config", json.dumps(config).encode(), replace=True)
+    print("Configured for Amp projects." if args.amp else "Next: beadsmith pair")
+
+
+def encode(data):
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def identity(config, op, ref, label):
+    if "amp" in config:
+        # Only the trusted Amp CLI needs the orb's workload identity environment.
+        env = dict(ENV, HOME=str(HOME))
+        for name in (
+            "AMP_ORB",
+            "AMP_THREAD_ID",
+            "AMP_THREAD_IDENTITY_AUTH",
+            "AMP_WORKLOAD_IDENTITY_REQUEST_TOKEN",
+            "AMP_PROJECT_ID",
+        ):
+            if name in os.environ:
+                env[name] = os.environ[name]
+        result = subprocess.run(
+            [
+                config["amp"],
+                "orb",
+                "id-token",
+                "--audience",
+                config["audience"],
+                "--subject-scope",
+                "project",
+            ],
+            cwd=STATE,
+            env=env,
+            capture_output=True,
+            timeout=20,
+            check=True,
+        )
+        token = result.stdout.decode("ascii").strip()
+        require(re.fullmatch(r"[\w-]+\.[\w-]+\.[\w-]+", token), "Invalid Amp identity.")
+        return token
+    key = Ed25519PrivateKey.from_private_bytes(read_file(STATE / "key", private=True))
+    payload = json.dumps(
+        [op, ref, label, int(time.time()), secrets.token_hex(16), config["host"]],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode()
+    return ".".join(
+        (
+            "device",
+            encode(key.public_key().public_bytes_raw()),
+            encode(payload),
+            encode(key.sign(payload)),
+        )
+    )
+
+
+def receive(sock, seq):
+    def read(n):
+        data = bytearray()
+        while len(data) < n:
+            part = sock.recv(n - len(data))
+            if not part:
+                raise EOFError
+            data.extend(part)
+        return data
+
+    header = read(4)
+    size = int.from_bytes(header[:3], "little")
+    require(header[3] == seq and 0 < size <= 65536)
+    return read(size)
+
+
+def send(sock, seq, data):
+    sock.sendall(len(data).to_bytes(3, "little") + bytes([seq]) + data)
+
+
+def control(config, op, ref="", label=""):
+    request = {
+        "op": op,
+        "identity": identity(config, op, ref, label),
+        "ref": ref,
+        "label": label,
+    }
+    host = config["host"]
+    ctx = ssl.create_default_context()
+    with socket.create_connection((host, config["port"]), timeout=45) as raw:
+        require(receive(raw, 0)[0] == 10)
+        send(raw, 1, (0xA00).to_bytes(4, "little") + bytes(28))
+        with ctx.wrap_socket(raw, server_hostname=host) as tls:
+            send(tls, 2, bytes(32) + b"control\0" + json.dumps(request).encode())
+            reply = json.loads(receive(tls, 3))
+    if isinstance(reply, dict) and reply.get("error") in (
+        "Environment requires approval.",
+        "Approval required. Retry bd init after review.",
+        "Run bd init to request access.",
+        "Project needs recovery. Do not reinitialize.",
+        "Project not initialized or creation denied.",
+    ):
+        raise SystemExit("beadsmith: " + reply["error"])
+    require(
+        isinstance(reply, dict) and "error" not in reply,
+        "Gateway refused the request. Check enrollment and project access.",
+    )
+    require(all(isinstance(value, str) for value in reply.values()))
+    return reply
+
+
+def pair(config):
+    require("amp" not in config, "Amp projects do not use device pairing.")
+    deadline = time.monotonic() + 300
+    shown = None
+    while time.monotonic() < deadline:
+        reply = control(config, "pair")
+        if reply.get("status") == "approved":
+            print("Device approved.")
+            return
+        require(reply.get("status") == "pending")
+        challenge = reply["code"], reply["fingerprint"]
+        require(
+            all(
+                0 < len(s) <= 128 and s.isascii() and s.isprintable() for s in challenge
+            )
+        )
+        if challenge != shown:
+            print(
+                "Confirm this code and fingerprint with the gateway operator:",
+                *challenge,
+                sep="\n",
+                flush=True,
+            )
+            shown = challenge
+        time.sleep(3)
+    raise SystemExit("beadsmith: pairing timed out; run beadsmith pair again.")
+
+
+def attach(config, root, init):
+    # Never run bd in an untrusted checkout, even with BEADS_DIR set. Refuse
+    # alternate local state rather than silently switching an existing project.
+    directory = root / ".beads"
+    existing = None
+    if os.path.lexists(directory):
+        require(
+            not directory.is_symlink()
+            and directory.is_dir()
+            and {p.name for p in directory.iterdir()}
+            in ({"metadata.json"}, {"metadata.json", ".gitignore"}),
+            "Conflicting local Beads state.",
+        )
+        if os.path.lexists(directory / ".gitignore"):
+            require(
+                read_file(directory / ".gitignore") == b"*\n",
+                "Conflicting local Beads state.",
+            )
+        existing = json.loads(read_file(directory / "metadata.json"))
+        require(isinstance(existing, dict), "Conflicting metadata.")
+    ref = ""
+    if "amp" not in config:
+        path = root / REF
+        if not os.path.lexists(path):
+            require(
+                init and existing is None,
+                "Missing .beadsmith-ref; restore it or run bd init.",
+            )
+            publish(path, (secrets.token_hex(16) + "\n").encode())
+        ref = read_file(path).decode("ascii").removesuffix("\n")
+        require(
+            re.fullmatch("(?:project:)?[a-f0-9]{32}", ref), "Invalid .beadsmith-ref."
+        )
+    label = "".join(c for c in root.name if c.isprintable())[:80]
+    info = control(
+        config, "ensure" if init and existing is None else "lookup", ref, label
+    )
+    require(
+        set(info) == {"db", "id", "prefix"}
+        and re.fullmatch("[a-zA-Z0-9_]{1,64}", info["db"])
+        and re.fullmatch("[a-zA-Z0-9_-]{1,80}", info["id"])
+    )
+    meta = {
+        "database": "dolt",
+        "backend": "dolt",
+        "dolt_mode": "server",
+        "dolt_server_host": config["host"],
+        "dolt_server_port": config["port"],
+        "dolt_database": info["db"],
+        "project_id": info["id"],
+    }
+    if existing is None:
+        directory.mkdir(mode=0o700, exist_ok=True)
+        require(not directory.is_symlink(), "Unsafe metadata directory.")
+        publish(directory / ".gitignore", b"*\n")
+        publish(directory / "metadata.json", json.dumps(meta).encode())
+        existing = json.loads(read_file(directory / "metadata.json"))
+    require(existing == meta, "Conflicting local metadata.")
+    return ref, label, meta
+
+
+def run_bd(config, args):
+    require(
+        args == ["init"]
+        or (
+            args
+            and args[0]
+            in {
+                "ready",
+                "create",
+                "show",
+                "list",
+                "search",
+                "update",
+                "close",
+                "reopen",
+                "comments",
+                "comment",
+                "dep",
+                "label",
+                "blocked",
+                "stats",
+                "prime",
+                "where",
+                "status",
+                "children",
+            }
+        ),
+        "Use plain bd init or a supported issue command.",
+    )
+    require(
+        not any(
+            re.match(r"^-[^-]*[Cv]", a)
+            or a.startswith(
+                (
+                    "--db",
+                    "--server",
+                    "--database",
+                    "--directory",
+                    "--repo",
+                    "--config",
+                    "--global",
+                    "--mem-profile",
+                    "--cpu-profile",
+                    "--verbose",
+                )
+            )
+            for a in args
+        ),
+        "Connection, workspace and diagnostic overrides are not supported.",
+    )
+    require(
+        digest(config["bd"]) == config["sha256"],
+        "Stock bd changed; verify and rerun setup.",
+    )
+    root = Path.cwd()
+    while not any(os.path.lexists(root / name) for name in (".git", ".beads", REF)):
+        if root.parent == root:
+            root = Path.cwd()
+            break
+        root = root.parent
+    ref, label, meta = attach(config, root, args == ["init"])
+    if args == ["init"]:
+        print("Attached.")
+        return
+    with tempfile.TemporaryDirectory(dir=STATE) as work:
+        directory = Path(work) / ".beads"
+        directory.mkdir()
+        (directory / "metadata.json").write_text(json.dumps(meta))
+        # The stock helper is process-cached. A FIFO supplies its one line
+        # without putting a ticket in argv, environment or any disk file.
+        fifo = Path(work) / "credential"
+        os.mkfifo(fifo, 0o600)
+        env = dict(
+            ENV,
+            HOME=work,
+            GIT_CEILING_DIRECTORIES=str(STATE),
+            BEADS_DOLT_SERVER_HOST=config["host"],
+            BEADS_DOLT_SERVER_PORT=str(config["port"]),
+            BEADS_DOLT_SERVER_TLS="true",
+            BEADS_DOLT_CREDENTIAL_COMMAND="/usr/bin/head -n 1 "
+            + shlex.quote(str(fifo)),
+        )
+        ticket = control(config, "ticket", ref, label)["ticket"].encode()
+        require(re.fullmatch(rb"[A-Za-z0-9_.-]{1,512}", ticket))
+        fd = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
+        try:
+            os.write(fd, ticket + b"\n")
+            result = subprocess.run(
+                [config["bd"], *args],
+                cwd=work,
+                env=env,
+                capture_output=True,
+                check=False,
+                timeout=90,
+            )
+        finally:
+            os.close(fd)
+        sys.stdout.buffer.write(result.stdout.replace(ticket, b"[credential]"))
+        sys.stderr.buffer.write(result.stderr.replace(ticket, b"[credential]"))
+        return result.returncode
+
+
+def main():
+    os.umask(0o077)
+    for key in ("SSL_CERT_FILE", "SSL_CERT_DIR", "SSLKEYLOGFILE"):
+        os.environ.pop(key, None)
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    st = STATE.lstat()
+    require(
+        stat.S_ISDIR(st.st_mode)
+        and st.st_uid == os.getuid()
+        and stat.S_IMODE(st.st_mode) == 0o700,
+        "Expected a private state directory (0700).",
+    )
+    shim = Path(sys.argv[0]).name == "bd"
+    if not shim:
+        parser = argparse.ArgumentParser(allow_abbrev=False)
+        actions = parser.add_subparsers(required=True, dest="action")
+        options = actions.add_parser("setup", allow_abbrev=False)
+        options.add_argument("--host", required=True)
+        options.add_argument("--port", type=int, required=True)
+        options.add_argument("--bd", required=True)
+        options.add_argument("--amp")
+        options.add_argument("--audience")
+        actions.add_parser("pair")
+        args = parser.parse_args()
+        if args.action == "setup":
+            return setup(args)
+    require((STATE / "config").exists(), "Run beadsmith setup first.")
+    config = json.loads(read_file(STATE / "config", private=True))
+    return run_bd(config, sys.argv[1:]) if shim else pair(config)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (
+        OSError,
+        EOFError,
+        ValueError,
+        LookupError,
+        TypeError,
+        subprocess.SubprocessError,
+        KeyboardInterrupt,
+    ):
+        sys.exit(
+            "beadsmith: request failed. Check trusted setup, files, identity and gateway TLS."
+        )

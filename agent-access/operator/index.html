@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Agent access · Beadsmith</title>
+		<link rel="stylesheet" href="/app.css" />
+		<script defer src="/app.js"></script>
+	</head>
+	<body>
+		<header>
+			<strong
+				><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+					<circle cx="5" cy="5" r="4" />
+					<circle cx="15" cy="5" r="4" />
+					<circle cx="5" cy="15" r="4" />
+					<circle cx="15" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2" /></svg
+				>Beadsmith</strong
+			>
+			<span class="crumb">/ Console</span>
+			<span class="end" id="identity"></span>
+			<button id="logout" hidden>Sign out</button>
+		</header>
+		<main>
+			<div class="bar">
+				<h1 tabindex="-1">Agent access</h1>
+				<button id="connect" class="primary" hidden>+ Connect</button>
+			</div>
+			<nav hidden>
+				<button id="projects">Projects</button><button id="env">Environments</button>
+				<button id="refresh" class="end">Refresh</button>
+			</nav>
+			<p id="notice" role="status"></p>
+			<noscript>Enable JavaScript to sign in.</noscript>
+			<div id="screen"></div>
+		</main>
+	</body>
+</html>
