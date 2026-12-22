@@ -17,8 +17,8 @@ fetchPnpmDeps {
   # built yet; the first build on a Mac prints it.
   hash =
     {
-      x86_64-linux = "sha256-XW3VLhj8Ws/FNlpFBUN3tDs2HBQrY6Qd+rlXb93x6BM=";
-      aarch64-linux = "sha256-XW3VLhj8Ws/FNlpFBUN3tDs2HBQrY6Qd+rlXb93x6BM=";
+      x86_64-linux = "sha256-rezmEsdQu3jQY3k8V4IkTob0Yc+8CT7VU6M52HzcVzg=";
+      aarch64-linux = "sha256-rezmEsdQu3jQY3k8V4IkTob0Yc+8CT7VU6M52HzcVzg=";
     }
     .${stdenv.hostPlatform.system} or lib.fakeHash;
 }

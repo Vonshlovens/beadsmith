@@ -91,8 +91,7 @@ own license file inside the package.
 | marked | 18.1.1 | MIT |
 | mode-watcher | 1.1.0 | MIT |
 | mrmime | 2.0.1 | MIT |
-| mysql2 | 3.24.6 | MIT |
-| named-placeholders | 1.1.6 | MIT |
+| mysql2 | 3.25.0 | MIT |
 | nanostores | 1.5.5 | MIT |
 | phosphor-svelte | 3.1.1 | MIT |
 | promise-limit | 2.7.0 | ISC |
@@ -104,7 +103,7 @@ own license file inside the package.
 | safer-buffer | 2.1.2 | MIT |
 | set-cookie-parser | 3.2.1 | MIT |
 | sirv | 3.0.2 | MIT |
-| sql-escaper | 1.5.2 | MIT |
+| sql-escaper | 1.10.5 | MIT |
 | style-to-object | 1.0.14 | MIT |
 | svelte | 5.57.2 | MIT |
 | svelte-sonner | 1.2.1 | MIT |
