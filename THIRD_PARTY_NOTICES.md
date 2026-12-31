@@ -13,15 +13,15 @@ own license file inside the package.
 
 | Package | Version | License |
 | --- | --- | --- |
-| @better-auth/core | 1.7.12 | MIT |
-| @better-auth/drizzle-adapter | 1.7.12 | MIT |
-| @better-auth/kysely-adapter | 1.7.12 | MIT |
-| @better-auth/memory-adapter | 1.7.12 | MIT |
-| @better-auth/mongo-adapter | 1.7.12 | MIT |
-| @better-auth/prisma-adapter | 1.7.12 | MIT |
-| @better-auth/telemetry | 1.7.12 | MIT |
-| @better-auth/utils | 0.5.0 | MIT |
-| @better-fetch/fetch | 1.3.2 | MIT |
+| @better-auth/core | 1.7.32 | MIT |
+| @better-auth/drizzle-adapter | 1.7.32 | MIT |
+| @better-auth/kysely-adapter | 1.7.32 | MIT |
+| @better-auth/memory-adapter | 1.7.32 | MIT |
+| @better-auth/mongo-adapter | 1.7.32 | MIT |
+| @better-auth/prisma-adapter | 1.7.32 | MIT |
+| @better-auth/telemetry | 1.7.32 | MIT |
+| @better-auth/utils | 0.5.3 | MIT |
+| @better-fetch/fetch | 1.3.3 | MIT |
 | @floating-ui/core | 1.8.0 | MIT |
 | @floating-ui/dom | 1.8.0 | MIT |
 | @floating-ui/utils | 0.2.12 | MIT |
@@ -59,8 +59,8 @@ own license file inside the package.
 | aria-query | 5.3.1 | Apache-2.0 |
 | aws-ssl-profiles | 1.1.2 | MIT |
 | axobject-query | 4.1.0 | Apache-2.0 |
-| better-auth | 1.7.12 | MIT |
-| better-call | 1.4.4 | MIT |
+| better-auth | 1.7.32 | MIT |
+| better-call | 1.4.6 | MIT |
 | bits-ui | 2.20.2 | MIT |
 | clsx | 2.1.1 | MIT |
 | cookie | 2.0.1 | MIT |
@@ -116,7 +116,7 @@ own license file inside the package.
 | tslib | 2.8.1 | 0BSD |
 | tw-animate-css | 1.4.0 | MIT |
 | undici-types | 8.9.0 | MIT |
-| ws | 8.23.2 | MIT |
+| ws | 8.23.4 | MIT |
 | zimmerframe | 1.1.5 | MIT |
 | zod | 4.6.7 | MIT |
 
