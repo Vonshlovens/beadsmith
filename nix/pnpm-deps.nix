@@ -20,5 +20,5 @@ fetchPnpmDeps {
       x86_64-linux = "sha256-XHwsLpdaY4nQiBz6SlQoR1+y4K9BMRJ5ZsAFBDo9G7o=";
       aarch64-linux = "sha256-XHwsLpdaY4nQiBz6SlQoR1+y4K9BMRJ5ZsAFBDo9G7o=";
     }
-    .${stdenv.hostPlatform.system} or "sha256-XHwsLpdaY4nQiBz6SlQoR1+y4K9BMRJ5ZsAFBDo9G7o=";
+    .${stdenv.hostPlatform.system} or lib.fakeHash;
 }
