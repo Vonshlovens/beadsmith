@@ -6,7 +6,9 @@
 minimumReleaseAge: 4320
 
 overrides:
-  vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  # GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525, reached through vite-plus.
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
 
 allowBuilds:
   esbuild: true
